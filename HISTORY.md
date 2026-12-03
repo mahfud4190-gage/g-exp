@@ -387,3 +387,10 @@ This is the single canonical work-history file for the portal. Entries are group
 - Existing agreement Edit no longer silently changes an old agreement into a renewal. Agreement creation is a dedicated action; deleting an agreement with successors is blocked.
 - Scope: only canonical Lounge/Tenant/Snack Box planning records in `assets/planning-domains.js` and related CSS. Other provider domains, budget calculations, Firestore schema, runtime idle and import behavior unchanged.
 - Validation: JS syntax and existing regression contracts; deploy/browser and production Firestore testing remain required.
+
+## 2026-12-03 — Shared Planning UI consistency (delta)
+- Lounge/Tenant/Snack Box card now shows a single service subtype (Lounge, Tenant, or Snack Box). Existing records use an explicit subtype if present, otherwise a conservative legacy descriptor fallback; the parent `LOUNGE` classification and existing IDs remain unchanged.
+- Lounge Edit now shows only actionable fields; Agreement Action and Previous Agreement are no longer disabled controls in Edit. Agreement lifecycle actions stay in the existing Details workflow.
+- Planning Grid and Details share one page state and one canonical-style pagination toolbar with 10/20/50 page sizes. Planning details table opts out of the global table enhancer to prevent duplicate pagination controls.
+- Canonical table pagination labels and accessibility names now use English globally; table CSS and unrelated page-specific layouts remain unchanged.
+- No Firestore data migration or deletion, no runtime idle changes. Browser/deploy preview verification required.

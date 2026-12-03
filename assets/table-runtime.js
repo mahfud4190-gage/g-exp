@@ -35,9 +35,9 @@ function geTablePage(total,page,size){
 function geUpdatePager(controls,model){
   controls.querySelector('select').value=String(model.size);
   const info=model.total
-    ?`Menampilkan ${model.start+1}–${model.end} dari ${model.total} data`
-    :'Tidak ada data';
-  const label=`Halaman ${model.page} / ${model.pages}`;
+    ?`Showing ${model.start+1}–${model.end} of ${model.total} records`
+    :'No records';
+  const label=`Page ${model.page} / ${model.pages}`;
   const infoNode=controls.querySelector('.table-info'),pageNode=controls.querySelector('.table-page-info');
   if(infoNode.textContent!==info)infoNode.textContent=info;
   if(pageNode.textContent!==label)pageNode.textContent=label;
@@ -47,14 +47,14 @@ function geUpdatePager(controls,model){
 function geCreatePager(model,onChange){
   const controls=document.createElement('nav');
   controls.className='table-controls';
-  controls.setAttribute('aria-label','Navigasi halaman data');
-  controls.innerHTML=`<div class="table-size-control"><span>Tampilkan</span>
-    <select aria-label="Jumlah data per halaman"><option>10</option><option>20</option><option>50</option></select>
-    <span>data</span></div>
+  controls.setAttribute('aria-label','Table pagination');
+  controls.innerHTML=`<div class="table-size-control"><span>Show</span>
+    <select aria-label="Rows per page"><option>10</option><option>20</option><option>50</option></select>
+    <span>records</span></div>
     <div class="table-page-control"><span class="table-info" aria-live="polite"></span>
-      <button type="button" class="table-page-btn prev" aria-label="Halaman sebelumnya">‹</button>
+      <button type="button" class="table-page-btn prev" aria-label="Previous page">‹</button>
       <span class="table-page-info"></span>
-      <button type="button" class="table-page-btn next" aria-label="Halaman berikutnya">›</button>
+      <button type="button" class="table-page-btn next" aria-label="Next page">›</button>
     </div>`;
   geUpdatePager(controls,model);
   controls.querySelector('select').onchange=e=>onChange(1,Number(e.target.value),'select');
