@@ -378,3 +378,12 @@ This is the single canonical work-history file for the portal. Entries are group
 - PIC assignment notification runs as a separate follow-up and cannot block a successful Initiative save or keep the modal open; notification failure is reported separately. No automatic deletion or migration.
 - Budget & Financial Register adds a read-only Worksheet action for each budget. It displays source workbook sheet/row, PK/AK and Cost Center/Element, Proposed/Approved/Revised amounts, and persisted calculation lines: yearly Lounge rate × visitors and Summary quantity × rate / monthly breakdown when present. Missing inputs display Not available rather than zero. Edit stays in the existing Budget & Financial form.
 - No changes to server financial approval, Firestore collections, Idle runtime, or unrelated modules. Existing source regression gate was updated for the corrected Initiative save contract and adds a Worksheet contract. Browser/production Firestore verification still required.
+
+
+## 2026-12-03 — Lounge agreement lineage and planning detail (delta)
+- Lounge / Tenant / Snack Box: added a non-destructive Create Renewal / Replacement / Amendment / Extension flow from Agreement Details. Each creates a separate agreement record linked by `supersedesId` and persistent service lineage; predecessor records remain available.
+- Added agreement history, effective price and capacity schedules, current-rate display, status distinctions, and relevant planning fields to the detail view, grid, and list. Price schedule edits retain the preceding schedule snapshot.
+- Document Status uses a controlled English dropdown; Record Status and Service Status are separate. Existing legacy values are mapped for display without automated data migration or deletion.
+- Existing agreement Edit no longer silently changes an old agreement into a renewal. Agreement creation is a dedicated action; deleting an agreement with successors is blocked.
+- Scope: only canonical Lounge/Tenant/Snack Box planning records in `assets/planning-domains.js` and related CSS. Other provider domains, budget calculations, Firestore schema, runtime idle and import behavior unchanged.
+- Validation: JS syntax and existing regression contracts; deploy/browser and production Firestore testing remain required.

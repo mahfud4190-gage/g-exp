@@ -5843,3 +5843,16 @@ html body.portal-ready.portal-shell-ready .ge-session .ge-period-filter select[h
 .timeline-card-v224 .ge-milestone-quick-editor input{width:100%;min-width:0;box-sizing:border-box;border:1px solid #c9d8e6;border-radius:9px;padding:10px;font:inherit}
 .timeline-card-v224 .ge-milestone-quick-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px}
 .timeline-card-v224 .ge-milestone-quick-editor [data-error]{grid-column:1/-1;color:#9b2630}
+
+/* Agreement detail: canonical Planning Workspace, no global overrides. */
+.planning-agreement-detail{display:grid;gap:14px}
+.planning-agreement-detail h3{margin:10px 0 0;font-size:15px;color:#183d59}
+.planning-agreement-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.planning-agreement-summary>div{display:grid;gap:4px;border:1px solid #dce7ed;border-radius:9px;padding:10px;min-width:0}
+.planning-agreement-summary small,.planning-agreement-subtext{display:block;font-size:11px;color:#708798}
+.planning-agreement-summary b{overflow-wrap:anywhere;font-size:13px;color:#20445c}
+.planning-agreement-actions{display:flex;flex-wrap:wrap;gap:8px;padding-top:8px}
+.planning-agreement-detail .ge-table-wrap{max-width:100%;overflow:auto}
+.planning-agreement-detail table{width:100%;border-collapse:collapse}
+.planning-agreement-detail th,.planning-agreement-detail td{padding:8px 10px;text-align:left;border-bottom:1px solid #e1e9ee;font-size:12px}
+@media(max-width:620px){.planning-agreement-summary{grid-template-columns:1fr}}
