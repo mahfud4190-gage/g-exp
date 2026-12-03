@@ -5,7 +5,7 @@ const table=fs.readFileSync('assets/table-runtime.js','utf8');
 assert(planning.includes("const LOUNGE_TYPES=['Lounge','Tenant','Snack Box']"),'Three explicit service subtypes');
 assert(planning.includes('loungeServiceType=el.querySelector'),'Service subtype must persist');
 assert(planning.includes("x.collection==='lounges'?loungeType(x.row)"),'Cards must show one subtype');
-assert(planning.includes("${collection!=='lounges'?`<label>Agreement Action"),'Do not show agreement lineage selectors in Lounge edit');
+assert(!planning.includes('<label>Agreement Action<select id="planAgreementAction"'),'Agreement lineage must not be edited in any ordinary edit form');
 assert(planning.includes('data-table-manual'),'Shared table enhancer must not create second pager');
 assert(!planning.includes('class="planning-page-nav"'),'Legacy second pager must be removed');
 assert.strictEqual((planning.match(/id="planningPrev"/g)||[]).length,1,'Exactly one Previous page control');

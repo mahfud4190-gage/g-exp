@@ -1,3 +1,12 @@
+## 2026-12-03 — Shared Planning Workspace agreement and UI alignment
+
+- Consolidated agreement lineage across Lounge, GHA, Airport Operator, Catering, Space & Building, and Airport Systems using the same canonical helpers; Station Material participates only when explicitly linked to an agreement. No new Firebase collection or data migration.
+- Renewal, Replacement, Amendment and Extension now originate in Details and append a new agreement record with `supersedesId` and `serviceRecordId` rather than modifying the prior record. Standard Edit has no editable agreement-action/predecessor controls. Multiple-station revisions are blocked; each station must be updated independently.
+- Reused the same agreement history, active-period rate summary, capacity schedule, previous price revisions, status separation, and read-only linked-budget context across agreement-bearing Planning domains. Existing domain-specific fields and rate calculations remain intact.
+- Existing agreement IDs and historical prices are retained. Draft successors do not supersede published predecessors; incomplete Draft agreements display Pending Publication instead of falsely appearing Active. Prevented ordinary Delete of agreements with children or published history; archived agreements remain available through history.
+- Reused canonical Grid/Details pagination from the preceding shared-UI delta, preserved domain-specific card categories, and corrected Planning form labels to professional English. Unknown historical document statuses are visibly flagged for review and preserved on Edit rather than silently replaced.
+- Validation: repository regression gate 59/59 and UI integrity gate pass; Lounge, shared pagination, cross-domain lifecycle, and history safety contracts pass. Browser interaction and live Firestore were not tested; idle-runtime work remains on hold.
+
 ## 2026-11-26 — Integrated Budget Workbook Import (PK / AK / Cost Element / Lounge)
 
 - Budget & Financial is the only workbook import entry point; Initiative shows a **read-only** Work Program / Activity register with links to related budget records.
