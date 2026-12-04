@@ -1,0 +1,15 @@
+const fs=require('fs');
+const assert=require('assert');
+const planning=fs.readFileSync('assets/planning-domains.js','utf8');
+const table=fs.readFileSync('assets/table-runtime.js','utf8');
+assert(planning.includes("const LOUNGE_TYPES=['Lounge','Tenant','Snack Box']"),'Three explicit service subtypes');
+assert(planning.includes('loungeServiceType=el.querySelector'),'Service subtype must persist');
+assert(planning.includes("x.collection==='lounges'?loungeType(x.row)"),'Cards must show one subtype');
+assert(!planning.includes('<label>Agreement Action<select id="planAgreementAction"'),'Agreement lineage must not be edited in any ordinary edit form');
+assert(planning.includes('data-table-manual'),'Shared table enhancer must not create second pager');
+assert(!planning.includes('class="planning-page-nav"'),'Legacy second pager must be removed');
+assert.strictEqual((planning.match(/id="planningPrev"/g)||[]).length,1,'Exactly one Previous page control');
+assert.strictEqual((planning.match(/id="planningNext"/g)||[]).length,1,'Exactly one Next page control');
+assert(planning.includes('pageSize=10')&&planning.includes('totalRows/pageSize'),'Grid and detail pagination use same page size');
+assert(table.includes('Showing ${model.start+1}')&&table.includes('Page ${model.page}'),'Universal pager uses English');
+console.log('PLANNING_SHARED_UI_CONTRACT_PASS');

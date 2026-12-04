@@ -1,3 +1,23 @@
+## 2026-12-03 — Shared Planning Workspace agreement and UI alignment
+
+- Consolidated agreement lineage across Lounge, GHA, Airport Operator, Catering, Space & Building, and Airport Systems using the same canonical helpers; Station Material participates only when explicitly linked to an agreement. No new Firebase collection or data migration.
+- Renewal, Replacement, Amendment and Extension now originate in Details and append a new agreement record with `supersedesId` and `serviceRecordId` rather than modifying the prior record. Standard Edit has no editable agreement-action/predecessor controls. Multiple-station revisions are blocked; each station must be updated independently.
+- Reused the same agreement history, active-period rate summary, capacity schedule, previous price revisions, status separation, and read-only linked-budget context across agreement-bearing Planning domains. Existing domain-specific fields and rate calculations remain intact.
+- Existing agreement IDs and historical prices are retained. Draft successors do not supersede published predecessors; incomplete Draft agreements display Pending Publication instead of falsely appearing Active. Prevented ordinary Delete of agreements with children or published history; archived agreements remain available through history.
+- Reused canonical Grid/Details pagination from the preceding shared-UI delta, preserved domain-specific card categories, and corrected Planning form labels to professional English. Unknown historical document statuses are visibly flagged for review and preserved on Edit rather than silently replaced.
+- Validation: repository regression gate 59/59 and UI integrity gate pass; Lounge, shared pagination, cross-domain lifecycle, and history safety contracts pass. Browser interaction and live Firestore were not tested; idle-runtime work remains on hold.
+
+## 2026-11-26 — Integrated Budget Workbook Import (PK / AK / Cost Element / Lounge)
+
+- Budget & Financial is the only workbook import entry point; Initiative shows a **read-only** Work Program / Activity register with links to related budget records.
+- Added `Summary` → Work Programs (PK), Work Activities (AK) and individual Draft financial budget lines. Company PK/AK identity uses **owner + fiscal year + code/number**, not title: the supplied workbook contains identical PK titles under multiple legitimate codes (e.g. PK 35/70/91). Existing PK/AK numbers are preserved when valid; missing codes are allocated atomically by fiscal year and organizational owner. Numbering follows the currently evidenced company convention `YY.OWNER.PK` and `YY.OWNER.PK.AK`. The executing unit is recorded separately from the organizational owner.
+- Added `Kertas Kerja` → annual Lounge budget proposals by station/provider/year, keeping rate and forecast visitor volume (including non-integer planning estimates) without rounding or implicit approval. Missing visitor values remain null / incomplete Drafts, never inferred as 0; the supplied workbook has three incomplete Lounge fiscal forecasts.
+- Added `List CE` mapping to a distinct Cost Element master reference (`referenceCatalog.kind=costElement`). Existing active codes are reused; only Superadmin can explicitly register missing referenced Cost Elements from the workbook, with preview. Cost Component master is not substituted.
+- Added server-verified import preview, explicit confirmation, atomic Firestore transaction, company-code collision checks, deterministic re-import identity, conflict rejection instead of silent overwrite, audit log, and server cache version bump. No deletes, no production data migration, no browser-local business-data writes.
+- Approved / Revised Approved amounts remain **unset** on import. Manual budget authoring retains its existing approval permissions and only uses active Cost Elements from Master Data.
+- Automated validation: repository regression gate 59/59 and isolated import transaction contract (preview, master matching, idempotence, company PK/AK numbers, duplicate titles with distinct codes, incomplete Lounge forecasts, proposal conflict). The supplied sample `Budgeting.xlsx` was parsed as 38 Summary lines + 84 Lounge annual lines = 122 valid draft lines.
+- Limitations: no live Netlify/browser production session tested. Existing Initiative matching is **not auto-guessed by title**; imported PK/AK are shown read-only in the Initiative register and budget associations can be reconciled explicitly. Runtime idle fix remains on hold.
+
 # Ground Experience Portal — Work History
 
 This is the single canonical work-history file for the portal. Entries are grouped by functional area/page so changes, root causes, deleted files, and validation can be traced without versioned history files.
@@ -268,3 +288,139 @@ This is the single canonical work-history file for the portal. Entries are group
 - Server scope reads `assignedStations[]` first, accepts object/string station values, falls back to legacy `airports[]`, and normalizes the `Super Administrator` role alias before authorization/scope checks.
 - Planning Workspace and Initiative keep their initial render non-blocking; Firestore revalidation events rerender their existing canonical views when records arrive.
 - Added a runtime regression test with a simulated IndexedDB empty snapshot and delayed Firestore response; it verifies that the route returns immediately and the view receives fresh records through the background-refresh event.
+
+## G-Exp — Integrated Planning & Financial Delta (2026-11-22)
+- Kept the existing source repository and this single canonical `HISTORY.md`; no extra history/changelog file created and no production GitHub/Firestore mutation performed.
+- Master reference: editable Airport-to-Region mapping, service cost components, calculation rule reference parameters (including global or station applicability), provider category Catering, billing UOM expansion, and Superadmin-only business code prefix/digit configuration.
+- Planning Workspace: automatic Region from Airport Master; provider-specific tariff/price-period fields for GHA, Airport Operator, and Catering (Inflight/SOG); draft-friendly partial record input; read-only Airport Operator Space Rent linked from Space & Building; non-destructive Create-only provider bulk upload with grouped agreement rows, preview, and three domain XLSX templates.
+- XLSX upload: added a standalone Planning Workspace reader for the existing XLSX zip/XML format, including XML namespace support; existing legacy data and all other page handlers remain unchanged.
+- Annual cost: provisional rate × user-entered forecast quantity, separated by currency and effective year; incomplete or unsupported tier/percentage/rule conditions must not be shown as a final validated annual figure. Contractual MTOW/duration thresholds and authoritative forecast integrations require further controlled validation.
+- Financial: `financialBudgets`, `financialCostObjects`, `financialAllocations`, `financialActuals`, `financialAdjustments`, `financialCommitments`, and `financialForecasts` use the existing online GEStore/Firestore service, with server scope/approval checks, financial non-delete rule, and separate approved vs actual/committed balances. No business-data localStorage write was introduced in the new financial module. Pre-existing browser finance records remain untouched; optional reviewed legacy import requires explicit confirmation and must not silently overwrite online records.
+- Initiative: added optional milestone weight and progress inputs, an independent weighted-progress indication when the weights form a valid 100% set, without overwriting historic manual progress; portfolio now also includes GHA.
+- Server: role-constrained financial operations, server-side business reference sequencing for supported new records, and bounded revision history for budget/tariff changes. Document IDs and legacy records are preserved.
+- Limitations and deferred validation: legacy `assets/improvement.js` still contains browser-local business-data persistence and has NOT yet been migrated to Firestore; full historical data migration, exact PJP4U/PJP2U MTOW/duration formulas, flight/pax forecast source integration, real invoice/payment reconciliation, fully consolidated dashboards, and production Firebase/Netlify/browser E2E tests are NOT complete. Do not state that all localStorage data is online or all cost calculations are final. No existing legacy browser data was deleted.
+- Verification: JavaScript syntax checks for changed source; repository regression gate 59/59 passes; workbook header/ZIP/XML inspection passes. Further permissions/security and live CRUD/upload tests are needed before production rollout.
+
+## G-Exp — Context-aware Cost & Budget Planning refinement (2026-11-22)
+- Based on the approved integrated G-Exp planning delta. This entry updates the existing canonical HISTORY.md only; no new history files.
+- Planning Workspace Add/Edit now keeps provider category contextual to the selected GHA, Airport Operator, or Catering page. A separate service-group choice drives eligible tariff components: Basic/AHAN/Special for GHA, charge type for Airport Operator, and Inflight/SOG for Catering. Individual tariff rows may have different service groups within one agreement; their DOM/INT/ALT operation is a distinct attribute.
+- Space & Building, Station Material, and Airport Systems now support optional domain-specific cost components and tariff periods within their existing collections, without forcing financial data on non-financial inventory records. Matching Master Data categories and UOM/calculation-basis options were extended for those domains.
+- Non-Lounge Planning Add/Edit has searchable multi-station selection. On save, each selected station gets its own record/station identity and automatically derived Region, with a shared agreement group reference. Legacy multi-station records are split only when explicitly edited, preserving other stations' records; Lounge-specific input and operations remain untouched.
+- When the same rate is applied to multiple stations, forecast quantities and annual estimates are NOT copied to each BO; station-specific forecasts must be added later. Annual estimates are held as not calculable for overlapping/segmented price periods or conditional MTOW/duration/percentage charges without verified inputs, to prevent misleading cost totals.
+- GHA, Airport Operator and Catering XLSX templates now include optional Service Group while preserving the previous business-column contract. Space & Building, Station Material and Airport Systems receive category-specific downloadable tariff CSV headers compatible with the existing preview/import path. The import accepts a semicolon/comma-delimited Station list but creates separate records, detects duplicates, and remains Create-only.
+- Existing Firestore collections, canonical GEStore save/flush, access rules and all unrelated page renderers were preserved. No production Firestore/GitHub writes, silent migration, deleted data, or replacement of earlier source files outside this scope. Do not confuse the new calculation readiness output with a validated PJP4U/PJP2U invoice calculation.
+- Verification: syntax checks passed for modified JavaScript and repository regression gate reports 59/59 PASS. Live Netlify/Firebase/browser CRUD and role-scope E2E tests are still necessary before production deployment.
+
+## G-Exp — Canonical Station multi-select correction (2026-11-22)
+- Replaced the oversized custom `details`/full-checkbox Station picker introduced in the prior Cost & Budget delta with the existing G-Exp `ge-ref-multi` dropdown visual contract (compact trigger, searchable options, normal checkboxes, Batal/OK confirmation).
+- Removed unapproved user-facing instructions, including `boleh menyusul`, from the Station field. The label is simply `Station`, and the empty value is `Pilih Station`.
+- Preserved multi-station save behavior, per-station record creation, Region lookup, forecast safeguards, and existing Lounge selector. Cancel or outside dismissal never commits tentative Station selections.
+- No extra CSS overrides, new component stylesheet, new history file, or unrelated module changes. Regression gate: 59/59 PASS; JavaScript syntax PASS. Browser interaction and Firebase save still require deploy-preview verification.
+
+## G-Exp — Planning Cost Form UX / Canonical Station Selector Correction (2026-11-22)
+- Corrected Planning Workspace Station multi-select to use the same compact `.ge-picker-*` presentation contract as Initiative, rather than the Master Reference `.ge-ref-multi` controls which had oversized checkbox/label alignment under Planning dialog styles. Added searchable option list and standard All, Clear, Cancel, Apply interactions (localized as Semua Station, Kosongkan, Batal, OK). Existing station-per-record persistence, region derivation, and multi-station safeguards are unchanged.
+- Replaced provider tariff free-text Aircraft field with a dropdown sourced from the existing Aircraft Master (`aircraftConfigs`), only for GHA and Airport Operator where relevant. Previously stored aircraft values are retained as a selectable legacy option. No aircraft field is shown on Catering/other non-aircraft tariff rows.
+- Replaced free-text UOM field with a dropdown of canonical unit definitions and active UOM Master entries, showing existing/suggested unit from applicable cost component/calculation rule; no invented unit is silently saved. Replaced tariff Currency text input with dropdown from Currency Master, with existing legacy values preserved for editing.
+- Reworded annual quantity as `Perkiraan Jumlah Penggunaan per Tahun`, removed `Optional`, `Boleh kosong`, and generic filler from tariff row. Applied controlled, scoped styles in the existing `assets/portal.css` owner rather than layered global overrides, and kept Lounge-specific price input unchanged.
+- Hydrates aircraft and currencies together with existing Airport/Reference master sources. Only `assets/planning-domains.js`, `assets/portal.css`, and this existing `HISTORY.md` changed. No GitHub/Firebase changes or production data mutation.
+- Verification: modified JS syntax check PASS, repository regression gate 59/59 PASS. Live browser visual acceptance and Firestore integration still require deploy-preview verification.
+
+## G-Exp — Cost & Budget field terminology correction (2026-11-22)
+- Standardized user-facing labels, select prompts, and relevant messages in the contextual Planning Cost & Budget form to professional English. Preserved established terms including Service Type, Cost Component, Operation Type, Aircraft Type, Effective From/To, Rate, Currency, Rate Basis / UOM, Annual Forecast Volume, and Rate Conditions.
+- Removed colloquial/nonstandard field wording and unnecessary financial-form helper text, including placeholder instructions about entering data later. Station multi-select now shows Search stations, All Stations, Clear, Cancel, OK, and Select station.
+- Updated built-in cost component and service names for Space & Building, Station Material, and Airport Systems to English **display names only**; canonical codes and stored data values are unchanged. Master Data entries maintained by users are not automatically translated or overwritten.
+- Kept Lounge-specific labels and nonfinancial input contracts unchanged; did not alter CSS, forms' field identifiers, station splitting, Firestore persistence, calculations, permissions, or import schema.
+- Scope: `assets/planning-domains.js` and existing `HISTORY.md` only. Validation: JS syntax and repository regression gate 59/59 PASS. Browser visual and live Firestore E2E tests have not been run.
+
+## G-Exp — Reporting Period selector: All Periods default (2026-11-23)
+- Replaced the long list of pre-generated year combinations in the existing header Period selector with All Periods, Single Year and Year Range modes. Start/End Year inputs appear only when needed. On each page load, All Periods is selected by default, ignoring old saved filters.
+- Initiative views use one overlap predicate for both chart summary and list filters, including records whose planningYear already contains a multi-year range. Changing the reporting filter never writes or changes initiative planning records or import data.
+- Existing dashboard change event and legacy period key remain compatible. The current choice is a UI filter only, not a business record. No Initiative Import delta is included.
+- Scope: assets/portal-shell.js, assets/edition1-business-runtime.js, assets/portal.css, and this existing HISTORY.md. No other module, Firestore document, or template changed.
+
+## 2026-11-25 — Initiative Picker, Documents, Runtime Recovery & Notifications
+- Initiative multi-select search: restore native hiding of nonmatching options despite canonical flex label rules; preserve selection and filter semantics.
+- Initiative document section: standard English labels, compact Add Document buttons without clipping, shorter reference/execution descriptions.
+- Portal route script loading: retry failed runtime assets once with a fresh URL, preserve shared pending-load promises and keep the persistent shell.
+- Cache runtime: prefetch assets for the active page rather than every registered page at idle; refresh the service-worker static cache generation.
+- Notifications: treat inbox-read or notification-read state as acknowledged; show unread notifications in the popup and retain all messages in Inbox; notification navigation remains available on read-save failures.
+- No changes to Firestore schema, service-provider pricing, Initiative records, permissions, or approved financial calculations.
+- Validation: JS syntax checks and the repository's 59 regression checks plus runtime/data/UI contracts passed. Live deployed browser, idle/sleep, and Firebase behavior remain unverified.
+
+
+## 2026-11-25 — Inbox, Notifications, Milestone Quick Edit & Activity Ownership
+
+- Inbox: message-row click opens details; opening marks the message Read using one synchronized Inbox/Notifications state; added recipient-only Read/Unread and Pin/Unpin actions with explicit confirmation before Delete. No bulk-delete or automatic cleanup.
+- Notifications: fixed an inline-comment parsing defect that suppressed the badge/list update and notification click handler. Notification item navigation no longer waits on read acknowledgement.
+- Initiative Milestone: in-card Quick Edit for Weight (%) and Actual Progress (%), with total-weight validation, persistence confirmation, and preservation of other milestone fields. English labels corrected only within the affected Initiative/Milestone and Inbox UI.
+- Calendar & Gantt: shared ownership filter (My Activities, My Initiatives, My Unit, My Station, Shared Activities, All Accessible), default My Activities; filtered Calendar KPI counts match visible activities. Existing server data scope remains authoritative.
+- Inbox API: recipient-specific state changes and explicit message deletion; updated read-state contract regression expectation to reflect synchronized notification status.
+- Idle/runtime reload behavior remains out of scope at the user's request. No changes to Cost & Budget, Firestore collection layout, or unrelated UI modules.
+
+## 2026-11-25 — Personal Inbox Recipient Ownership Correction
+- Personal Inbox is scoped to the authenticated recipient UID for every role, including Super Admin; administrative visibility does not make the administrator the message recipient. No legacy records were deleted or assigned to an arbitrary account.
+- Inbox list, unread summaries, direct message links, and message actions are limited to the signed-in recipient; the client verifies authoritative authentication before a state change.
+- New Inbox messages require a valid, active recipient; ordinary user submissions retain their existing individual support-administrator routing. State updates accept only Read/Unread and Pin/Unpin fields; recipient identity cannot be changed through these actions.
+- No Firestore migration, automatic recipient reassignment, cache deletion, or changes to other modules. Existing unassigned messages require deliberate administrative reconciliation rather than silent reassignment.
+
+## 2026-11-26 — Single-Entry Budget & Operational Usage Integration
+- Central authoring: Budget & Financial is the sole UI for creating/updating Proposed, Approved and Revised Approved budgets, including linked Initiative/Planning record, station, fiscal year, funding reference, currency, Cost Center and Cost Element. Existing linked Initiative/Planning views are read-only and navigate to the central record. Legacy Initiative/Milestone/FRA budget fields are not removed from existing Firestore records and are no longer independently edited through their forms.
+- Financial integrity: server rejects independent Initiative budget mutations and non-authorized approval-field changes. Approved budgets require a valid approved amount and approval reference; revision history is preserved. No Firestore schema migration or automatic deletion.
+- Lounge cost plan: rate × annual forecast visitors, editable annual escalation assumptions and separate multi-year forecast rows (year, rate, visitors, escalation); year-specific forecasts do not automatically create Approved budgets. Estimated values do not become Actual or Allocated spending.
+- Operational Usage: SSBD/Kiosk day/station/system-type transaction counts use an authenticated Firestore `operationalUsage` collection; manual entry and Excel preview/import are offered in Airport Systems. Import detects duplicates and rejects invalid/conflicting dates; existing daily records cannot be silently overwritten or deleted. SSBD report workbook is a source example, not automatically uploaded to production.
+- Role-based dashboard: scoped SSBD and Kiosk usage and current-fiscal-year Approved Budget summaries; no fabricated adoption/availability metrics and no currency mixing.
+- Validation: 59/59 existing regression tests, UI integrity checks, plus `financial-operational-contract.js` pass in source tests. Browser interactive and production Firestore tests remain outstanding. Idle runtime intentionally unchanged.
+
+
+## 2026-11-26 — Initiative Budget Links, Governed Reallocation & Import Preview UX
+
+- Budget & Financial is the only interface for linking imported or manually created budget records to existing Initiatives. Linking without an allocation is allowed for Drafts; positive allocations require approved capacity. Relations are stored as dedicated server-owned records, and Unlink preserves the underlying budget and history.
+- Reallocation records preserve source/destination budget IDs, original PK/AK and Cost Center/Element references, fiscal year, currency, request reason and reference, requester, approver, and approval history. Submit does not change approved values; only a separate authorized approver may approve or reject. Approval atomically adjusts the two revised approved amounts after checking reserved allocations, commitments and actuals.
+- Initiative Detail/Timeline displays linked budgets read-only with links to the central Budget & Financial page; imported PK/AK are accessible in a compact collapsible register instead of permanently occupying a large empty panel. No title-based automatic links.
+- Initiative grid Detail/Timeline and Update use delegated events and normalized IDs, with visible feedback for missing records. A target of 0% is not labelled Exceed; achievement is Not Assessed until a meaningful target is recorded.
+- Integrated Workbook Import preview has one English pagination control for the budget rows; validation conflicts remain available in an expandable, nonpaginated detail list. Import behavior, Cost Element matching and approval rules are unchanged.
+- Firestore production not touched; no migration, implicit deletes or background job. Idle page runtime remains on hold.
+- Validation: repository regression gate plus focused transaction simulation for linking, protected allocations, approvals, rejected transfers, and replay rejection. Live browser and real Firestore permissions still require deploy-preview validation.
+
+## 2026-11-26 — Initiative Save Completion & Per-Budget Worksheet
+- Initiative Save now uses the actual submit control and awaits a single authoritative Firestore `saveRecord` confirmation for the Initiative; modal closes and shows success after confirmed persistence. Failed saves keep form data and modal visible. A concurrent duplicate submit is blocked.
+- PIC assignment notification runs as a separate follow-up and cannot block a successful Initiative save or keep the modal open; notification failure is reported separately. No automatic deletion or migration.
+- Budget & Financial Register adds a read-only Worksheet action for each budget. It displays source workbook sheet/row, PK/AK and Cost Center/Element, Proposed/Approved/Revised amounts, and persisted calculation lines: yearly Lounge rate × visitors and Summary quantity × rate / monthly breakdown when present. Missing inputs display Not available rather than zero. Edit stays in the existing Budget & Financial form.
+- No changes to server financial approval, Firestore collections, Idle runtime, or unrelated modules. Existing source regression gate was updated for the corrected Initiative save contract and adds a Worksheet contract. Browser/production Firestore verification still required.
+
+
+## 2026-12-03 — Lounge agreement lineage and planning detail (delta)
+- Lounge / Tenant / Snack Box: added a non-destructive Create Renewal / Replacement / Amendment / Extension flow from Agreement Details. Each creates a separate agreement record linked by `supersedesId` and persistent service lineage; predecessor records remain available.
+- Added agreement history, effective price and capacity schedules, current-rate display, status distinctions, and relevant planning fields to the detail view, grid, and list. Price schedule edits retain the preceding schedule snapshot.
+- Document Status uses a controlled English dropdown; Record Status and Service Status are separate. Existing legacy values are mapped for display without automated data migration or deletion.
+- Existing agreement Edit no longer silently changes an old agreement into a renewal. Agreement creation is a dedicated action; deleting an agreement with successors is blocked.
+- Scope: only canonical Lounge/Tenant/Snack Box planning records in `assets/planning-domains.js` and related CSS. Other provider domains, budget calculations, Firestore schema, runtime idle and import behavior unchanged.
+- Validation: JS syntax and existing regression contracts; deploy/browser and production Firestore testing remain required.
+
+## 2026-12-03 — Shared Planning UI consistency (delta)
+- Lounge/Tenant/Snack Box card now shows a single service subtype (Lounge, Tenant, or Snack Box). Existing records use an explicit subtype if present, otherwise a conservative legacy descriptor fallback; the parent `LOUNGE` classification and existing IDs remain unchanged.
+- Lounge Edit now shows only actionable fields; Agreement Action and Previous Agreement are no longer disabled controls in Edit. Agreement lifecycle actions stay in the existing Details workflow.
+- Planning Grid and Details share one page state and one canonical-style pagination toolbar with 10/20/50 page sizes. Planning details table opts out of the global table enhancer to prevent duplicate pagination controls.
+- Canonical table pagination labels and accessibility names now use English globally; table CSS and unrelated page-specific layouts remain unchanged.
+- No Firestore data migration or deletion, no runtime idle changes. Browser/deploy preview verification required.
+
+## 2026-12-03 — Canonical Planning Monitoring Cards (delta)
+- Planning Workspace Grid now uses one shared monitoring-card structure across all domain pages: service/facility identity, station, optional provider, up to four domain-relevant facts, and one priority attention indicator where grounded by data.
+- Lounge/Tenant/Snack Box uses its actual subtype; other domain cards use the category matched to the domain. Display names avoid duplicate provider prefixes when a clearly formatted provider-name prefix exists.
+- Agreement-bearing records show current agreement, expiry, applicable rate and agreement status; non-agreement records show relevant operational/procurement fields rather than placeholder agreement data. Full document status, price/contract history, and administrative operations stay in Details.
+- Whole-card click plus keyboard Enter/Space opens Details. Removed prominent Edit/Delete actions from the Grid cards only; Details and Details View table retain existing actions/permissions.
+- Updated the canonical Planning card CSS in its existing ownership rules (no !important) for compact information hierarchy, hover and focus states. No Firestore write/schema changes, no budget calculation or runtime idle changes.
+- Checked repository regression gate 59/59, page integrity 68 pages, and added Planning Monitoring Card contract check. Deploy browser interactions require validation.
+
+## 2026-12-04 — Planning card legacy identity and non-blocking financial summary (delta)
+- Planning monitoring cards now interpret a legacy Lounge `Company - Lounge Name` value for presentation only when the organization and service suffix can be identified unambiguously. The displayed title uses the service name and the provider line uses the company name, without rewriting Firestore fields or changing other domains.
+- Planning routes no longer eagerly hydrate all eight financial collections via BudgetCost. The linked-financial view hydrates the `financialBudgets` collection separately after authentication, while normal planning records and service cards render independently.
+- Initiative and Budget & Financial routes retain the original full financial readiness behavior; no financial calculations, approval rules, or Firestore schema are changed.
+- The linked budget panel uses a distinct loading state and a failure message; it never treats a pending financial request as a confirmed empty budget.
+- Validation: JavaScript syntax and new legacy identity/lazy-loading contract passed. Repository regression checks executed; full UI integrity remains blocked by pre-existing missing `assets/gexp-planning-tabular.js` in supplied baseline. Production Netlify timing and Firestore interactions not verified.
+
+## 2026-12-04 — Restore approved Planning Card composition (delta)
+- Restored the existing Planning Grid card structure, typography, spacing, category badge, field layout, and Details/Edit/Delete buttons. Reverted the compact whole-card Details treatment from the previous monitoring redesign.
+- Retained the read-only legacy Lounge identity separator: Banua Premiere Lounge appears as the service title, PT Banua Agung Anitama as the provider; original Firestore fields are untouched.
+- Removed unused monitoring-card-specific CSS rules from their canonical source without adding overrides. Financial lazy loading introduced in the previous delta remains untouched.
+- Updated Planning card contract test to protect the approved action row and composition. No budget, agreement, Firestore, or runtime idle changes.

@@ -1,0 +1,14 @@
+'use strict';
+const fs=require('fs'),assert=require('assert');
+const src=fs.readFileSync('assets/planning-domains.js','utf8');
+assert(src.includes('const AGREEMENT_COLLECTIONS=new Set'), 'Agreement lifecycle must share one implementation');
+for(const collection of ['lounges','groundHandlers','serviceProcurement','boSpaces','airportSystems','stationMaterials'])assert(src.includes(`'${collection}'`));
+assert(src.includes('if(agreementCapable(x.collection,x.row)){const children='),'History-bearing agreements must be protected from deletion');
+assert(src.includes('Archive the agreement instead of deleting it'),'Deletion must give user a safe route');
+assert(src.includes('if(!agreementCapable(collection,target))target.status=docStatus'),'Document workflow must not overwrite agreement/service status');
+assert(src.includes('if(createRevision&&selectedStations.length!==1)'),'Station revisions must remain independent');
+assert(!src.includes('prior.recordStatus=\'Superseded\''),'Never rewrite old agreement status during renewal');
+assert(src.includes('const recordNameLabel=collection==='),'Domain fields need distinct labels within a canonical form');
+assert(src.includes('documentStatusOptions(m.documentStatus)'),'Legacy document statuses must remain selectable and intact');
+assert(src.includes('data-table-manual'),'Prevent duplicate pagination while showing domain details');
+console.log('PLANNING_SHARED_HISTORY_SAFETY_CONTRACT_PASS');
