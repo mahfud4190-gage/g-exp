@@ -418,3 +418,9 @@ This is the single canonical work-history file for the portal. Entries are group
 - Initiative and Budget & Financial routes retain the original full financial readiness behavior; no financial calculations, approval rules, or Firestore schema are changed.
 - The linked budget panel uses a distinct loading state and a failure message; it never treats a pending financial request as a confirmed empty budget.
 - Validation: JavaScript syntax and new legacy identity/lazy-loading contract passed. Repository regression checks executed; full UI integrity remains blocked by pre-existing missing `assets/gexp-planning-tabular.js` in supplied baseline. Production Netlify timing and Firestore interactions not verified.
+
+## 2026-12-04 — Restore approved Planning Card composition (delta)
+- Restored the existing Planning Grid card structure, typography, spacing, category badge, field layout, and Details/Edit/Delete buttons. Reverted the compact whole-card Details treatment from the previous monitoring redesign.
+- Retained the read-only legacy Lounge identity separator: Banua Premiere Lounge appears as the service title, PT Banua Agung Anitama as the provider; original Firestore fields are untouched.
+- Removed unused monitoring-card-specific CSS rules from their canonical source without adding overrides. Financial lazy loading introduced in the previous delta remains untouched.
+- Updated Planning card contract test to protect the approved action row and composition. No budget, agreement, Firestore, or runtime idle changes.

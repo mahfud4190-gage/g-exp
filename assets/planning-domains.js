@@ -182,11 +182,7 @@ function renderDomain(){
  const totalRows=visible.length,pages=Math.max(1,Math.ceil(totalRows/pageSize));pageNumber=Math.max(1,Math.min(pageNumber,pages));visible=visible.slice((pageNumber-1)*pageSize,pageNumber*pageSize);
  const th=(name,key)=>`<th><button class="planning-sort" type="button" data-sort="${E(key)}" aria-label="Sort by ${E(name)}">${E(name)} ${sortKey===key?(sortDir>0?'↑':'↓'):'↕'}</button></th>`;
  const action=(x,i)=>`<div class="planning-row-actions"><button class="ge-btn compact" type="button" data-detail="${i}">Details</button>${editable()?`<button class="ge-btn compact" type="button" data-edit="${i}">Edit</button><button class="ge-btn danger compact" type="button" data-delete="${i}">Delete</button>`:''}</div>`;
- // A canonical monitoring card: identity, four relevant facts, one attention state.
- // Full documents, revisions and administrative actions remain in Details.
- // Read-only presentation adapter for legacy provider/service strings. Never changes Firestore data.
- // Prefer explicit service/facility names. Legacy "Company - Lounge Name" is split only
- // when a Lounge record has a recognizable organization prefix and a lounge-like suffix.
+ // Preserve the established Planning card composition and separate legacy Lounge service/provider identity for display only.
  const monitoringIdentity=x=>{
   const row=x.row||{},raw=String(row.serviceName||row.loungeName||row.facilityName||row.systemName||row.materialName||label(row)||'').trim();
   let provider=String(row.provider||row.vendor||row.operator||'').trim();
@@ -203,43 +199,8 @@ function renderDomain(){
   if(provider&&raw.toLocaleLowerCase().startsWith((provider+delimiter).toLocaleLowerCase()))return {name:raw.slice(provider.length+delimiter.length).trim()||raw,provider};
   return {name:raw,provider:provider===raw?'':provider};
  };
- const cardKind=x=>x.collection==='lounges'?loungeType(x.row):(cats.find(c=>c.id===x.category)?.name||d.title);
- const monitoringAlert=x=>{
-  const row=x.row,contract=agreementCapable(x.collection,row),expiry=contract?lifecycleStatus(row):'';
-  if(expiry==='Expired')return {text:'Expired',kind:'danger'};
-  if(expiry==='Expiring Soon')return {text:'Expiring Soon',kind:'warning'};
-  if(String(row.documentStatus||'').trim().toLowerCase()==='rejected')return {text:'Action Required',kind:'danger'};
-  if(['Suspended','Discontinued'].includes(String(row.serviceStatus||'')))return {text:String(row.serviceStatus),kind:'warning'};
-  if(String(row.serviceStatus||'').toLowerCase()==='operational')return {text:'Operational',kind:'success'};
-  if(String(row.recordStatus||'').toLowerCase()==='draft')return {text:'Draft',kind:'neutral'};
-  return null;
- };
- const monitoringFacts=x=>{
-  const r=x.row,contract=agreementCapable(x.collection,r),items=[];
-  const add=(name,value)=>{if(value!==undefined&&value!==null&&String(value).trim()&&String(value)!=='Not Set'&&items.length<4)items.push([name,String(value)]);};
-  if(contract){
-   add('Current Agreement',agreementReference(r)||'Reference pending');
-   add('Agreement Expiry',r.endDate||r.until||r.contractEnd||'');
-   const rate=currentRateSummary(r);add('Current Rate',rate==='Not Set'?'':rate);
-   add('Agreement Status',agreementStatus(r,x.collection));
-  }else{
-   if(x.collection==='airportSystems'){add('System Type',r.systemType||r.type);add('Unit Count',r.unitCount??r.quantity);add('Location',r.location||r.terminal);add('System Status',r.serviceStatus||r.operationalStatus);}
-   else if(x.collection==='stationMaterials'){add('Material Type',r.materialType||r.type);add('Quantity',r.quantity);add('UOM',r.uom);add('Procurement Status',r.procurementStatus||r.status);}
-   else if(x.collection==='boSpaces'){add('Area',r.areaSize??r.area);add('Unit',r.areaUom||r.uom);add('Usage',r.spaceType||r.type);add('Status',r.serviceStatus||r.status);}
-   else{add('Category',r.serviceType||r.type||x.category);add('Reference',r.documentNumber||r.reference);add('Quantity',r.quantity);add('Status',r.serviceStatus||r.status);}
-  }
-  return items;
- };
- const cardFields=x=>monitoringFacts(x).map(([key,value])=>`<div><dt>${E(key)}</dt><dd>${E(value)}</dd></div>`).join('');
- const cards=visible.map((x,i)=>{
-  const alert=monitoringAlert(x),identity=monitoringIdentity(x),kind=cardKind(x);
-  const historyCount=agreementCapable(x.collection,x.row)?agreementFamily(x.sourceRow||x.row,x.collection).length:0;
-  return `<article class="lounge-master-card-v237 planning-record-card planning-monitor-card" role="button" tabindex="0" data-card-detail="${i}" aria-label="View details for ${E(identity.name)}">
-   <div class="lounge-master-code-v237 planning-record-station" aria-hidden="true">${E(station(x.row))}</div>
-   <div class="lounge-master-card-body-v237 planning-record-body"><div class="planning-monitor-heading"><div><span class="planning-monitor-kind">${E(kind)} · ${E(station(x.row))}${rowRegion(x.row)?' · '+E(rowRegion(x.row)):''}</span><h3>${E(identity.name)}</h3>${identity.provider?`<p class="planning-monitor-provider">${E(identity.provider)}</p>`:''}</div>${alert?`<span class="planning-monitor-status ${alert.kind}">${E(alert.text)}</span>`:''}</div>
-   <dl class="ge-p29-card-fields planning-monitor-facts">${cardFields(x)}</dl>
-   <div class="planning-monitor-footer"><span>${historyCount>1?`${historyCount} Agreements`:historyCount===1?'1 Agreement':''}</span><span>Details <span aria-hidden="true">↗</span></span></div></div></article>`;
- }).join('')||'<div class="planning-empty">No records match the current selection.</div>';
+ const cardFields=x=>agreementCapable(x.collection,x.row)?`<div><dt>Station / Region</dt><dd>${E(station(x.row))} / ${E(rowRegion(x.row)||'—')}</dd></div><div><dt>Provider</dt><dd>${E(x.collection==='lounges'?(monitoringIdentity(x).provider||'—'):(rowProvider(x.row)||'—'))}</dd></div><div><dt>Agreement</dt><dd>${E(x.row.documentNumber||x.row.agreement||'Not Set')} · ${E(AGREEMENT_ACTIONS[x.row.agreementAction]||'Legacy')}</dd></div><div><dt>Agreement Period</dt><dd>${dateLabel(x.row.startDate||x.row.from)} – ${dateLabel(x.row.endDate||x.row.until)}</dd></div><div><dt>Current Rate</dt><dd>${currentRateSummary(x.row)}</dd></div><div><dt>Agreement Status</dt><dd>${E(agreementStatus(x.row,x.collection))}</dd></div><div><dt>Document Status</dt><dd>${E(agreementDocStatus(x.row))}</dd></div>`:`<div><dt>Region / Station</dt><dd>${E([rowRegion(x.row),station(x.row)].filter(Boolean).join(' · '))}</dd></div><div><dt>Provider / Operator</dt><dd>${E(rowProvider(x.row)||'—')}</dd></div><div><dt>Agreement / Reference</dt><dd>${E(x.row.agreement||x.row.documentNumber||x.row.contractNumber||'—')}</dd></div><div><dt>Status</dt><dd>${E(rowStatus(x.row))}</dd></div>`;
+ const cards=visible.map((x,i)=>`<article class="lounge-master-card-v237 planning-record-card"><div class="lounge-master-code-v237 planning-record-station">${E(station(x.row))}</div><div class="lounge-master-card-body-v237 planning-record-body"><div class="lounge-master-card-top-v237 planning-domain-card-head"><span class="lounge-type-pill-v237">${E(x.collection==='lounges'?loungeType(x.row):(cats.find(c=>c.id===x.category)?.name||'Service'))}</span>${lifecycleStatus(x.row)?`<span class="lounge-days-pill-v237 ${lifecycleStatus(x.row)==='Expired'?'danger':'warning'}">${E(lifecycleStatus(x.row))}</span>`:''}</div><h3>${E(x.collection==='lounges'?monitoringIdentity(x).name:label(x.row))}</h3><dl class="ge-p29-card-fields">${cardFields(x)}</dl>${action(x,i)}</div></article>`).join('')||'<div class="planning-empty">No records match the current selection.</div>';
  const table=visible.map((x,i)=>`<tr><td><b>${E(label(x.row))}</b></td><td>${E(station(x.row))}</td><td>${E(rowRegion(x.row)||'—')}</td><td>${E(rowProvider(x.row)||'—')}</td><td>${E(x.row.agreement||x.row.documentNumber||x.row.contractNumber||'—')}${agreementCapable(x.collection,x.row)?`<small class="planning-agreement-subtext">${agreementPeriod(x.row)} · ${currentRateSummary(x.row)}</small>`:''}</td><td>${E(agreementCapable(x.collection,x.row)?agreementStatus(x.row,x.collection):rowStatus(x.row))}</td><td>${action(x,i)}</td></tr>`).join('')||'<tr><td colspan="7">No records match the current selection.</td></tr>';
  const operatorNames=new Set(rows(d).filter(x=>x.category==='AIRPORT_OPERATOR').flatMap(x=>[x.row.name,x.row.provider,x.row.operator].map(v=>String(v||'').trim().toUpperCase()).filter(Boolean)));
  const operatorSpaces=selected==='AIRPORT_OPERATOR'?arr(state?.boSpaces).filter(x=>{
@@ -279,7 +240,6 @@ function renderDomain(){
  host.querySelector('#planningShowHistory')?.addEventListener('change',e=>{showHistory=e.target.checked;pageNumber=1;renderDomain()});
  host.querySelector('#planningPageSize').onchange=e=>{pageSize=Number(e.target.value)||10;pageNumber=1;renderDomain()};host.querySelector('#planningPrev').onclick=()=>{pageNumber=Math.max(1,pageNumber-1);renderDomain()};host.querySelector('#planningNext').onclick=()=>{pageNumber=Math.min(pages,pageNumber+1);renderDomain()};
  host.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{sortDir=sortKey===b.dataset.sort?-sortDir:1;sortKey=b.dataset.sort;renderDomain()});
- host.querySelectorAll('[data-card-detail]').forEach(card=>{const open=()=>detail(visible[Number(card.dataset.cardDetail)]);card.addEventListener('click',open);card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}})});
  host.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>detail(visible[Number(b.dataset.detail)]));host.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>form(visible[Number(b.dataset.edit)]));host.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>remove(visible[Number(b.dataset.delete)]));
  host.querySelector('#planningAdd')?.addEventListener('click',()=>form());host.querySelector('#planningTemplate')?.addEventListener('click',()=>{if(providerCategory(selected)){const name={GHA:'Template_GExp_GHA_Tarif.xlsx',AIRPORT_OPERATOR:'Template_GExp_Airport_Operator_Tarif.xlsx',CATERING:'Template_GExp_Catering_Tarif.xlsx'}[selected];const a=document.createElement('a');a.href='templates/'+name;a.download=name;a.click();return;}if(FINANCIAL_DOMAINS[collectionFor()]){csvDownload(FINANCE_IMPORT_HEADERS.join(',')+'\r\n','Template_'+page+'_'+selected+'_Tarif.csv');return;}csvDownload(fieldsFor(collectionFor()).filter(k=>!['id','planningCategoryId','region'].includes(k)).join(',')+'\r\n','Template_'+page+(selected?'_'+selected:'')+'.csv')});host.querySelector('#planningExport')?.addEventListener('click',()=>exportRows());host.querySelector('#planningUpload')?.addEventListener('click',()=>openBulkUpload());host.querySelector('#planningFile').onchange=e=>{const f=e.target.files?.[0];if(f)previewBulkFile(f);e.target.value=''};
 }
