@@ -22,8 +22,35 @@ function render(){const finance=GEBudgetCost.read(),budgets=finance.budgets||[],
  const edit=document.getElementById('initiativeBudgetReadonly');if(edit){const id=document.getElementById('initiativeEditIdV224')?.value||'',rows=linkedFor(id,budgets,links);edit.innerHTML=`<strong>Linked Budgets</strong><p>${rows.length?rows.map(({budget,link})=>`${E(budget.year)} · ${fmt(link?.allocatedAmount??budget.revisedApprovedAmount??budget.approvedAmount,budget.currency)}`).join(' · '):'No linked budget.'} <a href="${href()}">View Budget & Financial</a></p>`;}
 }
 window.geRenderLinkedFinancial=render;
-GEBudgetCost.ready().then(async()=>{await GEStore.hydrate(['financialBudgetLinks','workPrograms','workActivities']);render()}).catch(()=>{for(const id of ['initiativeFinancialSummary','planningFinancialSummary']){const n=document.getElementById(id);if(n)n.textContent='Financial data is currently unavailable.';}});
-window.addEventListener('gx-data-hydrated',render);
-window.addEventListener('gexp-initiative-detail-opened',render);
-window.addEventListener('gx-data-background-refresh',event=>{if((event.detail?.collections||[]).some(x=>['financialBudgets','financialBudgetLinks','financialAllocations','financialActuals','financialCommitments','financialForecasts','workPrograms','workActivities'].includes(x)))render()});
+// A Planning financial summary only needs financialBudgets. Do not wait for all
+// financial collections or work program registers before rendering service cards.
+const route=new URLSearchParams(location.search).get('page')||'';
+const planningRoute=new Set(['service-provider','lounge-list','space-building','station-resources','airport-systems-planning','airport-cost-structure','planning-workspace']);
+const planningOnly=planningRoute.has(route)&&!!document.getElementById('planningFinancialSummary');
+const financialKeys=planningOnly?['financialBudgets']:null;
+let financeReady=false;
+const panelError=message=>{
+ for(const id of (planningOnly?['planningFinancialSummary']:['initiativeFinancialSummary','planningFinancialSummary','initiativeLinkedBudgetDetail'])){
+  const n=document.getElementById(id);if(n)n.textContent=message;
+ }
+};
+const loadFinancial=async()=>{
+ try{
+  if(planningOnly){
+   const host=document.getElementById('planningFinancialSummary');
+   if(host)host.textContent='Loading financial summary independently of service records…';
+   await GEStore.waitAuth();
+   await GEStore.hydrate(financialKeys);
+  }else{
+   await GEBudgetCost.ready();
+   await GEStore.hydrate(['financialBudgetLinks','workPrograms','workActivities']);
+  }
+  financeReady=true;
+  if(document.getElementById('planningFinancialSummary')||document.getElementById('initiativeLinkedBudgetDetail')||document.getElementById('initiativeWorkProgramRegister')||document.getElementById('initiativeBudgetReadonly'))render();
+ }catch(e){panelError('Unable to load linked budgets. Please reopen this view to retry.');}
+};
+loadFinancial();
+window.addEventListener('gx-data-hydrated',()=>{if(financeReady)render()});
+window.addEventListener('gexp-initiative-detail-opened',()=>{if(financeReady)render()});
+window.addEventListener('gx-data-background-refresh',event=>{if((event.detail?.collections||[]).some(x=>['financialBudgets','financialBudgetLinks','financialAllocations','financialActuals','financialCommitments','financialForecasts','workPrograms','workActivities'].includes(x))&&financeReady)render()});
 })();

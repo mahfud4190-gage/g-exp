@@ -56,5 +56,10 @@ const LEGACY_KEY='GE_V257_BUDGET_COST_P4';
 function inspectLegacy(){let v;try{v=JSON.parse(localStorage.getItem(LEGACY_KEY)||'null')}catch{return {found:false,error:'Legacy record is malformed.'}};return {found:!!v,counts:Object.fromEntries(buckets.map(k=>[k,Array.isArray(v?.[k])?v[k].length:0])),requiresReview:true};}
 async function importLegacyReviewed({confirmed=false}={}){if(!confirmed)throw Error('Explicit user confirmation required to import browser financial records.');await ready();const src=JSON.parse(localStorage.getItem(LEGACY_KEY)||'null');if(!src)throw Error('No browser financial data found.');const report={imported:0,skipped:0,errors:[]};for(const bucket of buckets){for(const item of Array.isArray(src[bucket])?src[bucket]:[]){if(!item.id||list(bucket).some(x=>String(x.id)===String(item.id))){report.skipped++;continue}try{await save(bucket,{...item,status:'Draft',migrationSource:'GE_V257_BUDGET_COST_P4'});report.imported++}catch(e){report.errors.push({bucket,id:item.id,message:e.message})}}}return report;/* Legacy browser data is intentionally not deleted. */}
 window.GEBudgetCost={schemaVersion:SCHEMA,read,ready,list,save,budget,costObject,initiative,financialForCostObject,financialForInitiative,budgetPosition,variance,utilization,costPerImprovementPoint,financialSummary,integrity,stats,inspectLegacy,importLegacyReviewed};
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>ready().catch(()=>{}));else ready().catch(()=>{});
+// Planning views must not prefetch eight financial collections before users can interact.
+// Financial details load on demand; Budget & Financial retains full eager hydration.
+const planningRoute=new Set(['service-provider','lounge-list','space-building','station-resources','airport-systems-planning','airport-cost-structure','planning-workspace']);
+if(!planningRoute.has(new URLSearchParams(location.search).get('page')||'')){
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>ready().catch(()=>{}));else ready().catch(()=>{});
+}
 })();

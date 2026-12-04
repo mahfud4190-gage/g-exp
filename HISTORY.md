@@ -403,3 +403,18 @@ This is the single canonical work-history file for the portal. Entries are group
 - Planning Grid and Details share one page state and one canonical-style pagination toolbar with 10/20/50 page sizes. Planning details table opts out of the global table enhancer to prevent duplicate pagination controls.
 - Canonical table pagination labels and accessibility names now use English globally; table CSS and unrelated page-specific layouts remain unchanged.
 - No Firestore data migration or deletion, no runtime idle changes. Browser/deploy preview verification required.
+
+## 2026-12-03 — Canonical Planning Monitoring Cards (delta)
+- Planning Workspace Grid now uses one shared monitoring-card structure across all domain pages: service/facility identity, station, optional provider, up to four domain-relevant facts, and one priority attention indicator where grounded by data.
+- Lounge/Tenant/Snack Box uses its actual subtype; other domain cards use the category matched to the domain. Display names avoid duplicate provider prefixes when a clearly formatted provider-name prefix exists.
+- Agreement-bearing records show current agreement, expiry, applicable rate and agreement status; non-agreement records show relevant operational/procurement fields rather than placeholder agreement data. Full document status, price/contract history, and administrative operations stay in Details.
+- Whole-card click plus keyboard Enter/Space opens Details. Removed prominent Edit/Delete actions from the Grid cards only; Details and Details View table retain existing actions/permissions.
+- Updated the canonical Planning card CSS in its existing ownership rules (no !important) for compact information hierarchy, hover and focus states. No Firestore write/schema changes, no budget calculation or runtime idle changes.
+- Checked repository regression gate 59/59, page integrity 68 pages, and added Planning Monitoring Card contract check. Deploy browser interactions require validation.
+
+## 2026-12-04 — Planning card legacy identity and non-blocking financial summary (delta)
+- Planning monitoring cards now interpret a legacy Lounge `Company - Lounge Name` value for presentation only when the organization and service suffix can be identified unambiguously. The displayed title uses the service name and the provider line uses the company name, without rewriting Firestore fields or changing other domains.
+- Planning routes no longer eagerly hydrate all eight financial collections via BudgetCost. The linked-financial view hydrates the `financialBudgets` collection separately after authentication, while normal planning records and service cards render independently.
+- Initiative and Budget & Financial routes retain the original full financial readiness behavior; no financial calculations, approval rules, or Firestore schema are changed.
+- The linked budget panel uses a distinct loading state and a failure message; it never treats a pending financial request as a confirmed empty budget.
+- Validation: JavaScript syntax and new legacy identity/lazy-loading contract passed. Repository regression checks executed; full UI integrity remains blocked by pre-existing missing `assets/gexp-planning-tabular.js` in supplied baseline. Production Netlify timing and Firestore interactions not verified.
