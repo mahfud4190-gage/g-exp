@@ -2460,7 +2460,7 @@ body:has(#initRows) .initiative-table-card-v226 .table-controls{
 .initiative-doc-columns-v227{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 .initiative-doc-columns-v227>section{border:1px solid #dce8ee;border-radius:16px;padding:16px;background:#fbfdfe}
 .initiative-doc-column-head-v227{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:13px}
-.initiative-doc-column-head-v227 h4{margin:0 0 4px;font-size:14px}.initiative-doc-column-head-v227>div{flex:1;min-width:0}.initiative-doc-column-head-v227>.ge-btn{flex:0 0 auto;width:auto;max-width:100%;min-height:36px;padding:0 12px;white-space:nowrap;font-size:12px}
+.initiative-doc-column-head-v227 h4{margin:0 0 4px;font-size:14px}
 .initiative-doc-list-v227{display:grid;gap:9px}
 .initiative-doc-row-v227{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:start;padding:11px;border:1px solid #e1eaee;border-radius:12px;background:white}
 .initiative-doc-icon-v227{width:34px;height:34px;border-radius:10px;background:#e8f4f9;color:#0879a8;display:grid;place-items:center;font-weight:800}
@@ -5073,7 +5073,7 @@ html body.portal-ready.portal-shell-ready>.footer b{display:inline-block;line-he
 @media(max-width:900px){.ge-gantt-head-r10,.ge-gantt-row-r10{grid-template-columns:240px minmax(520px,1fr)}.ge-workspace-tabs-r10{width:100%}.ge-workspace-tabs-r10 button{flex:1}}
 
 /* R11 — canonical controls; compact, proportional, navy-only interactive palette. */
-.ge-picker-r11{position:relative;width:100%}.ge-picker-trigger{width:100%;min-height:48px;padding:0 16px;border:1px solid #c8d7e4;border-radius:12px;background:#fff;color:#173a5e;display:flex;align-items:center;justify-content:space-between;cursor:pointer}.ge-picker-trigger:hover,.ge-picker-trigger:focus{border-color:#6f8eaa;box-shadow:0 0 0 3px rgba(6,43,99,.08)}.ge-picker-trigger i{font-style:normal;color:#6e8296}.ge-picker-pop{display:none;position:absolute;z-index:92000;top:calc(100% + 6px);left:0;right:0;padding:10px;background:#fff;border:1px solid #c8d7e4;border-radius:14px;box-shadow:0 16px 36px rgba(6,43,99,.16)}.ge-picker-pop.show{display:block}.ge-picker-search{width:100%;height:42px;margin:0 0 8px;padding:0 12px;border:1px solid #cfdae5;border-radius:9px;color:#173a5e}.ge-picker-options{max-height:210px;overflow:auto;padding:2px}.ge-picker-options label{display:flex;align-items:center;gap:10px;min-height:38px;margin:0;padding:5px 8px;border-radius:8px;font-size:14px;font-weight:500;color:#173a5e;cursor:pointer}.ge-picker-options label:hover{background:#eef3f8}.ge-picker-options label[hidden]{display:none}.ge-picker-options input[type=checkbox]{appearance:auto;-webkit-appearance:checkbox;width:16px;height:16px;min-width:16px;max-width:16px;margin:0;padding:0;accent-color:#062b63;box-shadow:none}.ge-picker-actions{display:flex;justify-content:flex-end;gap:8px;padding-top:9px;border-top:1px solid #e5ebf1}.ge-picker-actions button{height:36px;min-width:70px;padding:0 14px;border:1px solid #bfcfdd;border-radius:9px;background:#fff;color:#173a5e;font-weight:700;cursor:pointer}.ge-picker-actions button.primary{background:#062b63;color:#fff;border-color:#062b63}.ge-picker-empty{padding:14px;color:#71869a}.ge-pic-combo-r11{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,.8fr);gap:8px;align-items:center}.ge-pic-combo-r11>span{font-size:12px;color:#7b8fa3}.ge-pic-combo-r11 select,.ge-pic-combo-r11 input{min-width:0;height:48px}.initiative-dialog .formgrid{overflow:visible}.initiative-dialog-card{overflow:auto}.initiative-dialog label{overflow:visible}
+.ge-picker-r11{position:relative;width:100%}.ge-picker-trigger{width:100%;min-height:48px;padding:0 16px;border:1px solid #c8d7e4;border-radius:12px;background:#fff;color:#173a5e;display:flex;align-items:center;justify-content:space-between;cursor:pointer}.ge-picker-trigger:hover,.ge-picker-trigger:focus{border-color:#6f8eaa;box-shadow:0 0 0 3px rgba(6,43,99,.08)}.ge-picker-trigger i{font-style:normal;color:#6e8296}.ge-picker-pop{display:none;position:absolute;z-index:92000;top:calc(100% + 6px);left:0;right:0;padding:10px;background:#fff;border:1px solid #c8d7e4;border-radius:14px;box-shadow:0 16px 36px rgba(6,43,99,.16)}.ge-picker-pop.show{display:block}.ge-picker-search{width:100%;height:42px;margin:0 0 8px;padding:0 12px;border:1px solid #cfdae5;border-radius:9px;color:#173a5e}.ge-picker-options{max-height:210px;overflow:auto;padding:2px}.ge-picker-options label{display:flex;align-items:center;gap:10px;min-height:38px;margin:0;padding:5px 8px;border-radius:8px;font-size:14px;font-weight:500;color:#173a5e;cursor:pointer}.ge-picker-options label:hover{background:#eef3f8}.ge-picker-options input[type=checkbox]{appearance:auto;-webkit-appearance:checkbox;width:16px;height:16px;min-width:16px;max-width:16px;margin:0;padding:0;accent-color:#062b63;box-shadow:none}.ge-picker-actions{display:flex;justify-content:flex-end;gap:8px;padding-top:9px;border-top:1px solid #e5ebf1}.ge-picker-actions button{height:36px;min-width:70px;padding:0 14px;border:1px solid #bfcfdd;border-radius:9px;background:#fff;color:#173a5e;font-weight:700;cursor:pointer}.ge-picker-actions button.primary{background:#062b63;color:#fff;border-color:#062b63}.ge-picker-empty{padding:14px;color:#71869a}.ge-pic-combo-r11{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,.8fr);gap:8px;align-items:center}.ge-pic-combo-r11>span{font-size:12px;color:#7b8fa3}.ge-pic-combo-r11 select,.ge-pic-combo-r11 input{min-width:0;height:48px}.initiative-dialog .formgrid{overflow:visible}.initiative-dialog-card{overflow:auto}.initiative-dialog label{overflow:visible}
 #interactiveMap{cursor:grab;touch-action:none;overflow:hidden}#interactiveMap.is-panning-r11{cursor:grabbing}.airport-marker,.airport-marker-v216,.map-chip,.map-region-cards-v216 button,.airport-code,.station-code,.code-badge{background:#173a5e;color:#fff;border-color:#173a5e}.airport-marker:hover,.airport-marker.active,.map-chip:hover,.map-chip.active,.map-region-cards-v216 button:hover,.map-region-cards-v216 button.active{background:#062b63;color:#fff;border-color:#062b63}
 .ge-active-filter-r11{display:inline-flex;margin:0 0 10px;padding:8px 12px;border-radius:9px;background:#e9eef4;color:#173a5e}.ge-gantt-r11{border:1px solid #d4e0ea;border-radius:14px;background:#fff;overflow:auto}.ge-gantt-title-r11{min-width:1050px;display:flex;align-items:end;justify-content:space-between;padding:12px 14px;color:#173a5e}.ge-gantt-title-r11>div:first-child{display:grid;gap:3px}.ge-gantt-title-r11 small{color:#71869a}.ge-gantt-legend-r11{display:flex;gap:16px;font-size:12px}.ge-gantt-legend-r11 span:before{content:"";display:inline-block;width:9px;height:9px;border:1px solid #496d91;border-radius:3px;background:#dbe5ef;margin-right:5px}.ge-gantt-grid-r11{min-width:1050px;display:grid;grid-template-columns:380px minmax(670px,1fr);border-top:1px solid #d4e0ea}.ge-gantt-left-head-r11{padding:13px 16px;font-weight:700;color:#173a5e;background:#f6f8fa;border-right:1px solid #cbd9e5}.ge-gantt-periods-r11{display:grid;grid-template-columns:repeat(10,1fr);background:#f6f8fa}.ge-gantt-periods-r11>div{display:grid;place-items:center;padding:7px 2px;border-left:1px solid #dbe4ec;color:#173a5e}.ge-gantt-periods-r11 small{font-size:10px}.ge-gantt-label-r11{min-height:48px;padding:7px 14px;display:flex;align-items:center;gap:9px;border-top:1px solid #e3eaf0;border-right:1px solid #cbd9e5}.ge-gantt-label-r11>i{width:8px;height:8px;border-radius:50%;background:#173a5e}.ge-gantt-label-r11 span{display:grid}.ge-gantt-label-r11 small{color:#71869a}.ge-gantt-track-r11{position:relative;min-height:48px;border-top:1px solid #e3eaf0;background:repeating-linear-gradient(90deg,#fff 0,#fff calc(10% - 1px),#e0e8ef calc(10% - 1px),#e0e8ef 10%)}.ge-gantt-track-r11>i{position:absolute;top:14px;height:20px;border:1px solid #496d91;border-radius:7px;background:#dbe5ef}.ge-gantt-track-r11>i.milestone{height:12px;top:18px;background:#eef2f6}.ge-gantt-track-r11>i.activity{height:16px;top:16px;background:#cddae6}.ge-gantt-empty-r11{grid-column:1/-1;padding:20px;color:#71869a}
 @media(max-width:900px){.ge-pic-combo-r11{grid-template-columns:1fr}.ge-pic-combo-r11>span{display:none}.ge-picker-pop{position:fixed;left:12px;right:12px;top:20%;max-height:65vh}}
@@ -5766,7 +5766,7 @@ select.ge-input,input.ge-input,.filter-grid select,.filter-grid input,#loungeAir
 .planning-page-head .ge-page-actions,.lounge-master-page-head .lounge-navigation{margin-left:auto;flex:0 0 auto}
 .planning-warning{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 16px;padding:13px 16px;border:1px solid #e6c77f;border-left:4px solid #d69a27;border-radius:12px;background:#fff5dd;color:#805715;font-size:13px}.planning-warning strong{font-size:14px}
 .planning-provider-workspace .planning-domain-grid-view{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
-.planning-provider-workspace .planning-domain-grid-view .planning-record-card{min-height:0}
+.planning-provider-workspace .planning-domain-grid-view .planning-record-card{min-height:245px}
 .planning-provider-workspace .planning-record-body h3{font-size:17px;line-height:1.35;margin:10px 0 18px;color:#06425d}
 .planning-provider-workspace .planning-record-body dl{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin:0}
 .planning-provider-workspace .planning-record-body dt{font-size:10px;color:#8098a2}.planning-provider-workspace .planning-record-body dd{font-size:11px;line-height:1.35;margin:2px 0 0;font-weight:700;color:#476878;overflow-wrap:anywhere}
@@ -5803,8 +5803,7 @@ select.ge-input,input.ge-input,.filter-grid select,.filter-grid input,#loungeAir
 
 
 /* Planning Workspace shared import/card alignment. */
-.planning-dialog-layer .planning-bulk-upload{display:grid;gap:14px}.planning-dialog-layer .bulk-import-eyebrow{font-size:11px;font-weight:800;letter-spacing:.12em;color:#0a7bab}.planning-dialog-layer .planning-bulk-upload h3{margin:0;font-size:22px}.planning-dialog-layer .planning-upload-drop input[type=file]{margin-top:10px;width:100%}.planning-provider-workspace .planning-domain-grid-view{align-items:stretch}.planning-provider-workspace .planning-record-card{height:100%;min-height:0}.planning-provider-workspace .planning-record-body{display:flex;flex-direction:column;min-width:0}.planning-provider-workspace .planning-row-actions{margin-top:auto;padding-top:14px}
-
+.planning-dialog-layer .planning-bulk-upload{display:grid;gap:14px}.planning-dialog-layer .bulk-import-eyebrow{font-size:11px;font-weight:800;letter-spacing:.12em;color:#0a7bab}.planning-dialog-layer .planning-bulk-upload h3{margin:0;font-size:22px}.planning-dialog-layer .planning-upload-drop input[type=file]{margin-top:10px;width:100%}.planning-provider-workspace .planning-domain-grid-view{align-items:stretch}.planning-provider-workspace .planning-record-card{height:100%;min-height:260px}.planning-provider-workspace .planning-record-body{display:flex;flex-direction:column;min-width:0}.planning-provider-workspace .planning-row-actions{margin-top:auto;padding-top:14px}
 
 
 /* Planning Workspace Add/Edit: reuse Lounge/Tenant modal geometry and field rhythm. */
@@ -5814,16 +5813,6 @@ select.ge-input,input.ge-input,.filter-grid select,.filter-grid input,#loungeAir
 #planningDialog .ge-p29-form-grid label,#planningDialog .ge-p29-price-row label,#planningDialog .ge-p29-file-field{display:flex;flex-direction:column;gap:6px;min-width:0;margin:0;color:#607386;font-size:14px;font-weight:600}
 #planningDialog .ge-p29-form-grid :is(input:not([type=checkbox]):not([type=radio]),select,textarea),#planningDialog .ge-p29-price-row input,#planningDialog .ge-p29-file-field input{box-sizing:border-box;width:100%;min-width:0;min-height:42px;margin:0;border:1px solid #c8d8e6;border-radius:10px;background:#fff;color:#173a5e;}
 #planningDialog .ge-p29-form-grid :is(input,select,textarea):focus,#planningDialog .ge-p29-price-row input:focus{border-color:#0b376d;outline:2px solid rgba(11,55,109,.12);outline-offset:0}
-#planningDialog .ge-planning-station-field{grid-column:1/-1;min-width:0}
-#planningDialog .ge-planning-station-label{color:#607386;font-size:14px;font-weight:600;margin-bottom:6px}
-#planningDialog .ge-planning-station-field .ge-picker-r11{position:relative;margin:0}
-#planningDialog .ge-planning-station-field .ge-picker-field{width:100%;min-height:42px;border:1px solid #c8d8e6;border-radius:10px;background:#fff;color:#173a5e;padding:0 12px;display:flex;align-items:center;text-align:left;justify-content:space-between;cursor:pointer}
-#planningDialog .ge-planning-station-field .ge-picker-field::after{content:'▾';margin-left:auto;font-size:12px}
-#planningDialog .ge-planning-station-field .ge-picker-options{max-height:190px;overflow-y:auto}
-#planningDialog .ge-planning-station-field .ge-picker-options label{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;min-height:34px;margin:0;padding:6px 8px;font-weight:400;text-align:left;color:#173a5e}
-#planningDialog .ge-planning-station-field .ge-picker-options input[type=checkbox]{appearance:checkbox;-webkit-appearance:checkbox;flex:0 0 16px;width:16px;height:16px;min-width:16px;min-height:16px;max-width:16px;margin:0;padding:0}
-#planningDialog .ge-planning-station-field .ge-picker-options label span{font-size:14px;text-align:left}
-#planningDialog .ge-p29-price-row select{box-sizing:border-box;width:100%;min-width:0;min-height:42px;margin:0;border:1px solid #c8d8e6;border-radius:10px;background:#fff;color:#173a5e;padding:0 10px}
 #planningDialog .ge-p29-span2{grid-column:1/-1}
 #planningDialog .ge-p29-price-section{margin-top:16px}
 #planningDialog .ge-p29-price-row{grid-template-columns:repeat(3,minmax(0,1fr)) auto}
@@ -5832,28 +5821,33 @@ select.ge-input,input.ge-input,.filter-grid select,.filter-grid input,#loungeAir
 #planningDialog .ge-p29-file-field{margin-top:14px}
 @media(max-width:680px){.planning-dialog-layer>.planning-dialog-card{width:calc(100% - 16px);max-height:calc(100% - 16px)}#planningDialog .ge-p29-form-grid,#planningDialog .ge-p29-price-row{grid-template-columns:minmax(0,1fr)}#planningDialog .ge-p29-span2{grid-column:auto}}
 
-/* G-Exp reporting period selector: compact mode and year controls. */
-html body.portal-ready.portal-shell-ready .ge-session .ge-period-filter{gap:7px;min-width:0}
-html body.portal-ready.portal-shell-ready .ge-session .ge-period-filter label{font-size:10px;color:#dbe8f7;white-space:nowrap}
-html body.portal-ready.portal-shell-ready .ge-session .ge-period-filter select{min-width:0;max-width:118px;padding-right:2px}
-html body.portal-ready.portal-shell-ready .ge-session .ge-period-filter select[hidden]{display:none}
-
-/* Milestone Timeline — in-card financial progress edit (scoped) */
-.timeline-card-v224 .ge-milestone-quick-editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border,#dbe5ee)}
-.timeline-card-v224 .ge-milestone-quick-editor label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:13px}
-.timeline-card-v224 .ge-milestone-quick-editor input{width:100%;min-width:0;box-sizing:border-box;border:1px solid #c9d8e6;border-radius:9px;padding:10px;font:inherit}
-.timeline-card-v224 .ge-milestone-quick-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px}
-.timeline-card-v224 .ge-milestone-quick-editor [data-error]{grid-column:1/-1;color:#9b2630}
-
-/* Agreement detail: canonical Planning Workspace, no global overrides. */
-.planning-agreement-detail{display:grid;gap:14px}
-.planning-agreement-detail h3{margin:10px 0 0;font-size:15px;color:#183d59}
-.planning-agreement-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.planning-agreement-summary>div{display:grid;gap:4px;border:1px solid #dce7ed;border-radius:9px;padding:10px;min-width:0}
-.planning-agreement-summary small,.planning-agreement-subtext{display:block;font-size:11px;color:#708798}
-.planning-agreement-summary b{overflow-wrap:anywhere;font-size:13px;color:#20445c}
-.planning-agreement-actions{display:flex;flex-wrap:wrap;gap:8px;padding-top:8px}
-.planning-agreement-detail .ge-table-wrap{max-width:100%;overflow:auto}
-.planning-agreement-detail table{width:100%;border-collapse:collapse}
-.planning-agreement-detail th,.planning-agreement-detail td{padding:8px 10px;text-align:left;border-bottom:1px solid #e1e9ee;font-size:12px}
-@media(max-width:620px){.planning-agreement-summary{grid-template-columns:1fr}}
+/* Station 360 integrated registers — uses existing GE cards, inputs and table controls. */
+.ge360-integrations{display:grid;gap:16px;margin-top:18px}
+.ge360-context-title h2{font-size:1.15rem;margin:0 0 5px}
+.ge360-context-title p,.ge360-section-toolbar p,.ge360-muted{font-size:.85rem;color:var(--ge-muted,#64748b);margin:0}
+.ge360-summary-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.ge360-summary-row>div{background:var(--ge-card-bg,#fff);border:1px solid var(--ge-border,#dbe2ea);padding:14px;border-radius:10px;display:grid;gap:6px}
+.ge360-summary-row small{color:var(--ge-muted,#64748b);font-size:.78rem}
+.ge360-summary-row strong{font-size:1.4rem;line-height:1.15}
+.ge360-section{padding:16px}
+.ge360-section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.ge360-section-head h2{font-size:1.02rem;margin:0}
+.ge360-section-toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:12px}
+.ge360-table{overflow-x:auto}
+.ge360-table table{width:100%;border-collapse:collapse;min-width:620px}
+.ge360-table th,.ge360-table td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--ge-border,#e2e8f0);font-size:.82rem;vertical-align:top}
+.ge360-table thead th{white-space:nowrap;font-weight:600}
+.ge360-empty{color:var(--ge-muted,#64748b);font-size:.85rem;margin:10px 0}
+.ge360-editor{margin-top:16px;padding:16px;border:1px solid var(--ge-border,#dbe2ea);border-radius:10px;display:grid;gap:14px}
+.ge360-editor-head,.ge360-editor-actions{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.ge360-editor-head h3{margin:0;font-size:1rem}
+.ge360-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ge360-form-grid label{font-size:.8rem;font-weight:600;display:grid;gap:6px}
+.ge360-form-grid .ge-input{width:100%;box-sizing:border-box}
+.ge360-span{grid-column:1/-1}
+.ge360-checklist{max-height:160px;overflow:auto;display:grid;gap:6px;margin-top:10px}
+.ge360-check{display:flex;align-items:flex-start;gap:10px;font-size:.82rem}
+.ge360-check input{margin-top:3px;flex:none}
+#ge360FraStatus{font-size:.82rem;color:var(--ge-muted,#64748b)}
+@media(max-width:720px){.ge360-summary-row{grid-template-columns:repeat(2,minmax(0,1fr))}.ge360-form-grid{grid-template-columns:1fr}.ge360-section-toolbar{align-items:flex-start;flex-direction:column}}
+.ge360-notice{margin:0 0 12px;padding:9px 12px;border:1px solid var(--ge-border,#dbe2ea);border-radius:8px;font-size:.82rem}
