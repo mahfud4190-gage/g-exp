@@ -1,0 +1,14 @@
+'use strict';
+const fs=require('node:fs');
+const assert=require('node:assert/strict');
+const p=fs.readFileSync('assets/planning-domains.js','utf8');
+const css=fs.readFileSync('assets/portal.css','utf8');
+const card=p.slice(p.indexOf('const cards=visible.map'),p.indexOf('const table=visible.map'));
+assert.match(card,/lounge-master-card-top-v237 planning-domain-card-head/,'Preserve original card header and type pill');
+assert.match(card,/\$\{action\(x,i\)\}/,'Keep Details, Edit, Delete action row');
+assert.match(card,/monitoringIdentity\(x\)\.name/,'Show cleaned Lounge name');
+assert.match(p,/monitoringIdentity\(x\)\.provider/,'Show cleaned legacy provider');
+assert.doesNotMatch(card,/data-card-detail/,'Do not replace card buttons with whole-card Details behavior');
+assert.doesNotMatch(css,/\.planning-monitor-heading/,'Remove superseded monitoring card styling');
+assert.match(p,/const table=visible.map/,'Preserve Details table');
+console.log('PLANNING_ORIGINAL_CARD_RESTORED_PASS');
