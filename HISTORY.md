@@ -1,3 +1,10 @@
+## 2026-12-15 — Airport Experience Network management control and Initiative build repair (delta)
+- Corrected information architecture: Airport Experience Network is the multi-station consolidated HO/Management control; Station 360 remains single-station drill-down. The original network map, station table, original Station 360 sections and operational BO pages are retained.
+- Added category-, station-, search- and period-filtered network-wide FRA, agreement, people, equipment, Sky Priority, capability, monitoring, and initiative registers using existing canonical GEStore records. No shadow Firestore collection or fake financial totals. Budget approval remains in Budget & Financial.
+- Restricted network inline metadata editing to HO Admin/Superadmin; all writes use the existing server-validated `/api/station-360-update` endpoint and do not change agreement lifecycle, FRA approval, or budget approvals. Management/HO read-only access retained; BO continues using owning operational pages.
+- Fixed Initiative form Save button to `type="submit"` without changing the save handler, resolving the Netlify regression contract that blocked deploy-preview.
+- Static validation: regression gate 59 checks passed, 68-page UI integrity passed, network-control contract passed, JS syntax passed. Live Netlify/Firebase behavior not verified; no GitHub changes made by assistant.
+
 
 ## 2026-12-15 — Station 360 + Unified Operational Calendar integrated delta (source-only)
 - Preserves original Station 360 identity, responsibility, capability, readiness, Agreement/CX, location/touchpoint mapping, and Data Attention.
