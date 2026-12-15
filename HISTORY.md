@@ -1,3 +1,12 @@
+## 2026-12-15 — G-Exp branch g-exp1 Netlify regression and canonical financial host repair (delta)
+- Baseline: exact user-uploaded g-exp-g-exp1(1).zip (not an earlier delta or reconstructed source). No GitHub or Firebase changes performed.
+- Initiative Save action keeps its existing form submit handler and explicit type="submit"; corrected the displayed label from "Simpan" to "Save" to satisfy the active R103 regression assertion and English UI standard.
+- Corrected the existing Budget & Financial route to load the already present canonical gexp-financial-ui.js rather than its obsolete inline authoring script. Restored matching Budget, Cost Object, Allocation/Actual controls, read-only Worksheet detail host, and existing GEBudgetCost Firestore persistence. No new financial collection created.
+- Initiative route now initializes the existing BudgetCost read service before gexp-financial-linked.js; replaced the manual Initiative Budget input with linked budget read-only detail while retaining a non-editable legacy field identifier for existing runtime compatibility.
+- Airport Systems Planning now mounts the existing gexp-operational-usage.js with its expected dedicated host, leaving Planning domain renderer and station data intact.
+- Regression validated on the uploaded branch snapshot: npm test exits 0, regression gate 60 contracts, UI integrity 68 pages / 491 asset references, and financial-operational contract passes. Live Netlify/Firebase functional validation remains outstanding.
+- No change to Network Control, Station 360, Calendar, Google Drive integration, Firestore data, or unrelated styling. Runtime idle issue remains on hold.
+
 ## 2026-12-15 — Airport Experience Network management control and Initiative build repair (delta)
 - Corrected information architecture: Airport Experience Network is the multi-station consolidated HO/Management control; Station 360 remains single-station drill-down. The original network map, station table, original Station 360 sections and operational BO pages are retained.
 - Added category-, station-, search- and period-filtered network-wide FRA, agreement, people, equipment, Sky Priority, capability, monitoring, and initiative registers using existing canonical GEStore records. No shadow Firestore collection or fake financial totals. Budget approval remains in Budget & Financial.
