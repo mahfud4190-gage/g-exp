@@ -157,7 +157,68 @@ const collectionFor=()=>page==='lounge-list'?'lounges':page==='planning-standard
 const rows=def=>def.collections.flatMap(collection=>currentRows.apply(null,[state?.[collection]]).map(row=>({collection,row,category:categoryOf(row,collection)})));
 function tableColumns(collection,category=selected){const fields=fieldsFor(collection,category);return fields.map(k=>({key:k,label:fieldLabels[k]||k}));}
 function stationField(current=''){const choices=[...new Set([...airportOptions(current),String(current||'').toUpperCase()].filter(Boolean))].sort();return `<label>Station<select id="plan_stationCode" class="ge-input"><option value="">Select station</option>${choices.map(code=>`<option value="${E(code)}" ${code===String(current||'').toUpperCase()?'selected':''}>${E(code)}</option>`).join('')}</select></label>`;}
-const sortValue=(x,key)=>key==='name'?label(x.row):key==='station'?station(x.row):key==='category'?categories(d).find(c=>c.id===x.category)?.name||'':key==='agreement'?x.row.agreement||x.row.documentNumber||x.row.contractNumber||'':String(x.row.status||'');
+// Canonical read-only Planning display identity: legacy combined Lounge names are never rewritten to Firestore.
+function planningDisplayIdentity(x){
+ const row=x.row||{},raw=String(row.serviceName||row.loungeName||row.facilityName||row.systemName||row.materialName||label(row)||'').trim();
+ let provider=String(row.provider||row.vendor||row.operator||'').trim();
+ if(x.collection!=='lounges')return {name:raw,provider:provider===raw?'':provider};
+ const explicit=String(row.serviceName||row.loungeName||'').trim();
+ if(explicit&&provider&&explicit.toLocaleLowerCase()!==provider.toLocaleLowerCase())return {name:explicit,provider};
+ const delimiter=' - ',pos=raw.lastIndexOf(delimiter);
+ if(pos>0){
+  const organization=raw.slice(0,pos).trim(),service=raw.slice(pos+delimiter.length).trim();
+  const organizationLike=/^(?:PT\.?|CV\.?|UD\.?|PD\.?|PERSERO|PERUM|[A-Z][A-Z0-9&., ]+\s(?:LTD\.?|PTE\.?|PTY\.?|INC\.?))\b/i.test(organization);
+  const serviceLike=/\b(lounge|tenant|snack\s*box)\b/i.test(service);
+  if(organizationLike&&serviceLike&&(!provider||provider===raw||provider===organization))return {name:service,provider:organization};
+ }
+ if(provider&&raw.toLocaleLowerCase().startsWith((provider+delimiter).toLocaleLowerCase()))return {name:raw.slice(provider.length+delimiter.length).trim()||raw,provider};
+ return {name:raw,provider:provider===raw?'':provider};
+}
+const planningStart=row=>row.startDate||row.from||row.contractStart||'';
+const planningExpiry=row=>row.endDate||row.until||row.contractEnd||row.end||'';
+// Compare calendar values chronologically even when a legacy record uses dd/mm/yyyy.
+const planningDateKey=value=>{
+ const text=String(value||'').trim();if(!text)return '';
+ const iso=text.match(/^(\d{4})-(\d{2})-(\d{2})/);
+ if(iso)return `${iso[1]}-${iso[2]}-${iso[3]}`;
+ const local=text.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+ return local?`${local[3]}-${local[2]}-${local[1]}`:text;
+};
+const planningRateEntry=row=>currentSchedule(row,'price');
+const planningRateNumber=row=>{
+ const entry=planningRateEntry(row),value=entry?.price??row.pricePerPax??row.rate??row.basePrice??row.charge;
+ return value==null||value===''||!Number.isFinite(Number(value))?null:Number(value);
+};
+const planningRateDisplay=row=>{
+ const active=arr(row.priceSchedules).filter(v=>(!v.effectiveFrom||v.effectiveFrom<=new Date().toISOString().slice(0,10))&&(!v.effectiveTo||v.effectiveTo>=new Date().toISOString().slice(0,10))&&v.price!==''&&v.price!=null);
+ if(active.length>1)return `${active.length} active rate components`;
+ const rate=planningRateNumber(row);if(rate===null)return '—';
+ const entry=planningRateEntry(row),currency=entry?.currency||row.currency||'',basis=entry?.priceBasis||row.billingBasis||row.uom||(row.pricePerPax!=null?'pax':'');
+ return [currency,rate.toLocaleString('en-US',{maximumFractionDigits:2})].filter(Boolean).join(' ')+(basis?' / '+basis:'');
+};
+const planningStatusFor=x=>agreementCapable(x.collection,x.row)?agreementStatus(x.row,x.collection):rowStatus(x.row);
+const sortValue=(x,key)=>{
+ const row=x.row||{},identity=planningDisplayIdentity(x);
+ switch(key){
+ case 'name':return identity.name;
+ case 'station':return station(row);
+ case 'region':return rowRegion(row);
+ case 'provider':return identity.provider;
+ case 'agreement':return agreementReference(row);
+ case 'start':return planningDateKey(planningStart(row));
+ case 'expiry':return planningDateKey(planningExpiry(row));
+ case 'rate':return planningRateNumber(row);
+ case 'status':return planningStatusFor(x);
+ default:return '';
+ }
+};
+const comparePlanningValues=(a,b,dir)=>{
+ // Missing values always trail populated values in either direction.
+ const empty=v=>v===null||v===undefined||String(v).trim()==='';
+ if(empty(a)||empty(b))return empty(a)===empty(b)?0:(empty(a)?1:-1);
+ if(typeof a==='number'&&typeof b==='number')return (a-b)*dir;
+ return String(a).localeCompare(String(b),'en',{numeric:true,sensitivity:'base'})*dir;
+};
 const url=(p,category='')=>`app.html?page=${p}${category?'&category='+encodeURIComponent(category):''}`;
 const editable=()=>{const s=window.gxGetSession?.()||{};return s.role==='Super Admin'||s.accessLevel==='Admin'||s.accessLevel==='Editor'};
 function status(message){const node=host.querySelector('#planningStatus');if(node)node.textContent=message}
@@ -178,30 +239,16 @@ function renderDomain(){
    &&(!stationFilter||station(x.row).split(',').map(v=>v.trim()).includes(stationFilter))
    &&matchesStatus(x.row,statusFilter,x.collection)
    &&(!providerFilter||rowProvider(x.row)===providerFilter));
- if(sortKey)visible=visible.slice().sort((a,b)=>sortDir*String(sortValue(a,sortKey)).localeCompare(String(sortValue(b,sortKey)),'id',{numeric:true,sensitivity:'base'}));
+ if(sortKey)visible=visible.map((item,index)=>({item,index})).sort((a,b)=>comparePlanningValues(sortValue(a.item,sortKey),sortValue(b.item,sortKey),sortDir)||a.index-b.index).map(x=>x.item);
+ const hasAgreementColumn=list.some(x=>agreementCapable(x.collection,x.row));
  const totalRows=visible.length,pages=Math.max(1,Math.ceil(totalRows/pageSize));pageNumber=Math.max(1,Math.min(pageNumber,pages));visible=visible.slice((pageNumber-1)*pageSize,pageNumber*pageSize);
- const th=(name,key)=>`<th><button class="planning-sort" type="button" data-sort="${E(key)}" aria-label="Sort by ${E(name)}">${E(name)} ${sortKey===key?(sortDir>0?'↑':'↓'):'↕'}</button></th>`;
+ const th=(name,key)=>`<th scope="col" aria-sort="${sortKey===key?(sortDir>0?'ascending':'descending'):'none'}"><button class="planning-sort" type="button" data-sort="${E(key)}" aria-label="Sort by ${E(name)}${sortKey===key?(sortDir>0?', ascending':', descending'):''}"><span>${E(name)}</span><span class="planning-sort-indicator" aria-hidden="true">${sortKey===key?(sortDir>0?'↑':'↓'):'↕'}</span></button></th>`;
  const action=(x,i)=>`<div class="planning-row-actions"><button class="ge-btn compact" type="button" data-detail="${i}">Details</button>${editable()?`<button class="ge-btn compact" type="button" data-edit="${i}">Edit</button><button class="ge-btn danger compact" type="button" data-delete="${i}">Delete</button>`:''}</div>`;
  // Preserve the established Planning card composition and separate legacy Lounge service/provider identity for display only.
- const monitoringIdentity=x=>{
-  const row=x.row||{},raw=String(row.serviceName||row.loungeName||row.facilityName||row.systemName||row.materialName||label(row)||'').trim();
-  let provider=String(row.provider||row.vendor||row.operator||'').trim();
-  if(x.collection!=='lounges')return {name:raw,provider:provider===raw?'':provider};
-  const explicit=String(row.serviceName||row.loungeName||'').trim();
-  if(explicit&&provider&&explicit.toLocaleLowerCase()!==provider.toLocaleLowerCase())return {name:explicit,provider};
-  const delimiter=' - ',pos=raw.lastIndexOf(delimiter);
-  if(pos>0){
-   const organization=raw.slice(0,pos).trim(),service=raw.slice(pos+delimiter.length).trim();
-   const organizationLike=/^(?:PT\.?|CV\.?|UD\.?|PD\.?|PERSERO|PERUM|[A-Z][A-Z0-9&., ]+\s(?:LTD\.?|PTE\.?|PTY\.?|INC\.?))\b/i.test(organization);
-   const serviceLike=/\b(lounge|tenant|snack\s*box)\b/i.test(service);
-   if(organizationLike&&serviceLike&&(!provider||provider===raw||provider===organization))return {name:service,provider:organization};
-  }
-  if(provider&&raw.toLocaleLowerCase().startsWith((provider+delimiter).toLocaleLowerCase()))return {name:raw.slice(provider.length+delimiter.length).trim()||raw,provider};
-  return {name:raw,provider:provider===raw?'':provider};
- };
+ const monitoringIdentity=planningDisplayIdentity;
  const cardFields=x=>agreementCapable(x.collection,x.row)?`<div><dt>Station / Region</dt><dd>${E(station(x.row))} / ${E(rowRegion(x.row)||'—')}</dd></div><div><dt>Provider</dt><dd>${E(x.collection==='lounges'?(monitoringIdentity(x).provider||'—'):(rowProvider(x.row)||'—'))}</dd></div><div><dt>Agreement</dt><dd>${E(x.row.documentNumber||x.row.agreement||'Not Set')} · ${E(AGREEMENT_ACTIONS[x.row.agreementAction]||'Legacy')}</dd></div><div><dt>Agreement Period</dt><dd>${dateLabel(x.row.startDate||x.row.from)} – ${dateLabel(x.row.endDate||x.row.until)}</dd></div><div><dt>Current Rate</dt><dd>${currentRateSummary(x.row)}</dd></div><div><dt>Agreement Status</dt><dd>${E(agreementStatus(x.row,x.collection))}</dd></div><div><dt>Document Status</dt><dd>${E(agreementDocStatus(x.row))}</dd></div>`:`<div><dt>Region / Station</dt><dd>${E([rowRegion(x.row),station(x.row)].filter(Boolean).join(' · '))}</dd></div><div><dt>Provider / Operator</dt><dd>${E(rowProvider(x.row)||'—')}</dd></div><div><dt>Agreement / Reference</dt><dd>${E(x.row.agreement||x.row.documentNumber||x.row.contractNumber||'—')}</dd></div><div><dt>Status</dt><dd>${E(rowStatus(x.row))}</dd></div>`;
  const cards=visible.map((x,i)=>`<article class="lounge-master-card-v237 planning-record-card"><div class="lounge-master-code-v237 planning-record-station">${E(station(x.row))}</div><div class="lounge-master-card-body-v237 planning-record-body"><div class="lounge-master-card-top-v237 planning-domain-card-head"><span class="lounge-type-pill-v237">${E(x.collection==='lounges'?loungeType(x.row):(cats.find(c=>c.id===x.category)?.name||'Service'))}</span>${lifecycleStatus(x.row)?`<span class="lounge-days-pill-v237 ${lifecycleStatus(x.row)==='Expired'?'danger':'warning'}">${E(lifecycleStatus(x.row))}</span>`:''}</div><h3>${E(x.collection==='lounges'?monitoringIdentity(x).name:label(x.row))}</h3><dl class="ge-p29-card-fields">${cardFields(x)}</dl>${action(x,i)}</div></article>`).join('')||'<div class="planning-empty">No records match the current selection.</div>';
- const table=visible.map((x,i)=>`<tr><td><b>${E(label(x.row))}</b></td><td>${E(station(x.row))}</td><td>${E(rowRegion(x.row)||'—')}</td><td>${E(rowProvider(x.row)||'—')}</td><td>${E(x.row.agreement||x.row.documentNumber||x.row.contractNumber||'—')}${agreementCapable(x.collection,x.row)?`<small class="planning-agreement-subtext">${agreementPeriod(x.row)} · ${currentRateSummary(x.row)}</small>`:''}</td><td>${E(agreementCapable(x.collection,x.row)?agreementStatus(x.row,x.collection):rowStatus(x.row))}</td><td>${action(x,i)}</td></tr>`).join('')||'<tr><td colspan="7">No records match the current selection.</td></tr>';
+ const table=visible.map((x,i)=>`<tr><td><b>${E(planningDisplayIdentity(x).name||'—')}</b></td><td>${E(station(x.row))}</td><td>${E(rowRegion(x.row)||'—')}</td><td>${E(planningDisplayIdentity(x).provider||'—')}</td><td>${E(agreementReference(x.row)||'—')}</td><td class="planning-date-cell">${E(planningStart(x.row)||'—')}</td><td class="planning-date-cell">${E(planningExpiry(x.row)||'—')}</td><td class="planning-rate-cell">${E(planningRateDisplay(x.row))}</td><td>${E(planningStatusFor(x))}</td><td>${action(x,i)}</td></tr>`).join('')||'<tr><td colspan="10">No records match the current selection.</td></tr>';
  const operatorNames=new Set(rows(d).filter(x=>x.category==='AIRPORT_OPERATOR').flatMap(x=>[x.row.name,x.row.provider,x.row.operator].map(v=>String(v||'').trim().toUpperCase()).filter(Boolean)));
  const operatorSpaces=selected==='AIRPORT_OPERATOR'?arr(state?.boSpaces).filter(x=>{
   const lessor=String(x.provider||x.operator||x.landlord||'').trim().toUpperCase();
@@ -231,7 +278,7 @@ function renderDomain(){
  <div class="lounge-master-toolbar planning-list-head"><h2>${E(selectedName)}</h2><label class="ge-p29-history-toggle"><input id="planningShowHistory" type="checkbox" ${showHistory?'checked':''}> Show agreement history</label></div>
  <nav class="table-controls planning-canonical-pager" aria-label="Record pagination"><div class="table-size-control"><span>Show</span><select id="planningPageSize" aria-label="Rows per page">${[10,20,50].map(size=>`<option value="${size}" ${pageSize===size?'selected':''}>${size}</option>`).join('')}</select><span>records</span></div><div class="table-page-control"><span class="table-info" aria-live="polite">${totalRows?`Showing ${(pageNumber-1)*pageSize+1}–${Math.min(pageNumber*pageSize,totalRows)} of ${totalRows} records`:'No records'}</span><button type="button" class="table-page-btn prev" id="planningPrev" aria-label="Previous page" ${pageNumber===1?'disabled':''}>‹</button><span class="table-page-info">Page ${pageNumber} / ${pages}</span><button type="button" class="table-page-btn next" id="planningNext" aria-label="Next page" ${pageNumber===pages?'disabled':''}>›</button></div></nav>
  <div class="planning-domain-grid-view" ${viewMode==='detail'?'hidden':''}>${cards}</div>
- <div class="ge-table-wrap planning-domain-detail-view" ${viewMode==='grid'?'hidden':''}><table data-table-manual><thead><tr>${th('Name / Record','name')}${th('Station','station')}<th>Region</th><th>Provider / Operator</th>${th('Agreement / Reference','agreement')}<th>Status</th><th>Actions</th></tr></thead><tbody>${table}</tbody></table></div>
+ <div class="ge-table-wrap planning-domain-detail-view" ${viewMode==='grid'?'hidden':''}><table data-table-manual><thead><tr>${th('Service / Record','name')}${th('Station','station')}${th('Region','region')}${th('Provider / Operator','provider')}${th(hasAgreementColumn?'Agreement Reference':'Reference','agreement')}${th(hasAgreementColumn?'Agreement Start':'Start Date','start')}${th(hasAgreementColumn?'Agreement Expiry':'End Date','expiry')}${th('Current Rate','rate')}${th('Status','status')}<th scope="col">Actions</th></tr></thead><tbody>${table}</tbody></table></div>
  
  </div></section>${operatorSpaceSection}<input type="file" id="planningFile" accept=".csv,text/csv" hidden><p id="planningStatus" role="status"></p>`;
  const search=host.querySelector('#planningSearch');search.oninput=e=>{const caret=e.target.selectionStart;query=e.target.value.toLocaleLowerCase().trim();pageNumber=1;renderDomain();const input=host.querySelector('#planningSearch');input.focus();input.setSelectionRange(caret,caret)};
@@ -317,6 +364,27 @@ function modal(title,content,save){
  layer.querySelector('[data-save]')?.addEventListener('click',async e=>{const btn=e.currentTarget;if(btn.disabled)return;const error=layer.querySelector('#planningError');error.textContent='';const required=layer.querySelector('.planning-canonical-agreement-form [required]:invalid');if(required){required.focus();error.textContent='Complete the required fields.';return}btn.disabled=true;try{await save(layer);close();renderDomain();status('Data saved successfully.')}catch(err){error.textContent=err?.message||'Unable to save record.';btn.disabled=false}});
  return layer;
 }
+function planningAttachmentHtml(record){
+ const files=arr(record?.station360Attachments);if(!files.length)return '';
+ return `<section class="planning-linked-attachments"><h3>Document Attachments (${files.length})</h3><p>Files linked from Station 360 are stored against this original record.</p><div>${files.map(f=>`<div class="planning-attachment-row"><span>${E(f.name||'Document')}</span><button type="button" class="ge-btn secondary compact" data-planning-attachment="${E(f.key||'')}">Preview / Download</button></div>`).join('')}</div><div id="planningAttachmentPreview" aria-live="polite"></div></section>`;
+}
+function bindPlanningAttachments(){
+ document.querySelectorAll('#planningDialog [data-planning-attachment]').forEach(btn=>btn.addEventListener('click',async()=>{
+  const panel=document.getElementById('planningAttachmentPreview');if(!panel)return;
+  if(!window.GEFiles?.get){panel.textContent='Authenticated document preview is unavailable.';return;}
+  const key=btn.dataset.planningAttachment;panel.textContent='Loading attachment…';
+  try{
+   const blob=await window.GEFiles.get(key);if(!blob)throw Error('Attachment not found or access denied.');
+   const link=URL.createObjectURL(blob);panel.replaceChildren();
+   const bar=document.createElement('div');bar.className='planning-attachment-actions';
+   const download=document.createElement('button');download.type='button';download.className='ge-btn secondary';download.textContent='Download';download.onclick=async()=>{try{if(!window.GEFiles?.download)throw Error('Authenticated document download is unavailable.');await window.GEFiles.download(key,btn.closest('.planning-attachment-row')?.querySelector('span')?.textContent||'attachment')}catch(e){panel.textContent=e.message||'Unable to download attachment.'}};
+   const close=document.createElement('button');close.type='button';close.className='ge-btn';close.textContent='Close Preview';close.onclick=()=>{URL.revokeObjectURL(link);panel.replaceChildren()};bar.append(download,close);panel.append(bar);
+   if(blob.type.startsWith('image/')){const img=document.createElement('img');img.src=link;img.alt='Document image preview';img.className='planning-attachment-image';panel.append(img)}
+   else if(blob.type==='application/pdf'){const frame=document.createElement('iframe');frame.src=link;frame.title='PDF Document Preview';frame.className='planning-attachment-pdf';panel.append(frame)}
+   else{const info=document.createElement('p');info.textContent='Inline preview is not supported for this format. Use Download.';panel.append(info)}
+  }catch(e){panel.textContent=e.message||'Unable to load attachment.';}
+ }));
+}
 function detail(x){
  const r=x.row,fields=Object.entries(r).filter(([k,v])=>!['id','_order','createdBy','updatedBy'].includes(k)&&v!==null&&v!==''&&typeof v!=='object').slice(0,32);
  if(agreementCapable(x.collection,r)){
@@ -332,13 +400,15 @@ function detail(x){
   ${x.collection!=='lounges'?`<h3>Domain Details</h3><div class="planning-detail-grid">${fields.map(([k,v])=>`<div><small>${E(fieldLabels[k]||k)}</small><b>${E(v)}</b></div>`).join('')}</div>`:''}
   <h3>Cost & Linked Budget</h3><p>Budget records are managed in Budget & Financial.</p>${linked.length?`<p>${linked.length} linked budget record(s)</p>`:'<p>No linked budgets recorded.</p>'}<p><a class="ge-btn secondary" href="budget-cost.html">Open Budget & Financial</a></p>
   ${editable()?`<div class="planning-agreement-actions"><button type="button" class="ge-btn" id="planningEdit">Edit Record</button>${['renewal','replacement','amendment','extension'].map(act=>`<button type="button" class="ge-btn secondary" data-create-agreement="${act}">Create ${AGREEMENT_ACTIONS[act]}</button>`).join('')}</div>`:''}</div>`;
-  modal('Service & Agreement Details · '+label(r),content);
+  modal('Service & Agreement Details · '+label(r),content+planningAttachmentHtml(r));
+  bindPlanningAttachments();
   document.querySelector('#planningDialog #planningEdit')?.addEventListener('click',()=>form(x));
   document.querySelectorAll('#planningDialog [data-open-agreement]').forEach(btn=>btn.addEventListener('click',()=>{const related=agreementRows(x.collection).find(item=>String(item.id)===String(btn.dataset.openAgreement));if(related)detail({...x,row:related,sourceRow:related});}));
   document.querySelectorAll('#planningDialog [data-create-agreement]').forEach(btn=>btn.addEventListener('click',()=>form(x,{createRevision:true,agreementAction:btn.dataset.createAgreement})));
   return;
  }
- modal('Detail · '+label(r),`<p><b>Reference:</b> ${E(r.businessCode||r.documentNumber||'Assigned after save')}</p>${financeDomain(x.collection,x.category)?`<p><b>Annual cost estimate:</b> ${E((()=>{const v=costEstimate(r,new Date().getFullYear());return v.ready?Object.entries(v.totals).map(([k,n])=>k+' '+n.toLocaleString('en-US')).join(' · '):v.reason})())}</p>`:''}<div class="planning-detail-grid">${fields.map(([k,v])=>`<div><small>${E(fieldLabels[k]||k)}</small><b>${E(v)}</b></div>`).join('')}</div>${editable()?'<p><button type="button" class="ge-btn" id="planningEdit">Edit</button></p>':''}`);
+ modal('Detail · '+label(r),`<p><b>Reference:</b> ${E(r.businessCode||r.documentNumber||'Assigned after save')}</p>${financeDomain(x.collection,x.category)?`<p><b>Annual cost estimate:</b> ${E((()=>{const v=costEstimate(r,new Date().getFullYear());return v.ready?Object.entries(v.totals).map(([k,n])=>k+' '+n.toLocaleString('en-US')).join(' · '):v.reason})())}</p>`:''}<div class="planning-detail-grid">${fields.map(([k,v])=>`<div><small>${E(fieldLabels[k]||k)}</small><b>${E(v)}</b></div>`).join('')}</div>${editable()?'<p><button type="button" class="ge-btn" id="planningEdit">Edit</button></p>':''}`+planningAttachmentHtml(r));
+ bindPlanningAttachments();
  document.querySelector('#planningDialog #planningEdit')?.addEventListener('click',()=>form(x));
 }
 

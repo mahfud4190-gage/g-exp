@@ -7,7 +7,7 @@ async function actor(event){
  const {auth,db}=firebase();let decoded;try{decoded=await auth.verifyIdToken(token,true)}catch{throw S.fail(401,'AUTH_INVALID','Invalid or expired authentication token.');}
  const snap=await db.collection('users').doc(decoded.uid).get();if(!snap.exists)throw S.fail(403,'PROFILE_NOT_FOUND','User profile not found.');
  const p=snap.data()||{};if(String(p.status||'Active').toLowerCase()!=='active')throw S.fail(403,'ACCOUNT_INACTIVE','Account inactive.');
- return {uid:decoded.uid,role:p.role||'',accessLevel:p.accessLevel||'Viewer',stations:(Array.isArray(p.airports)?p.airports:[]).map(x=>String(x).toUpperCase()),scopeType:String(p.scopeType||'').toUpperCase(),db};
+ return {uid:decoded.uid,role:p.role||'',accessLevel:p.accessLevel||'Viewer',stations:(Array.isArray(p.assignedStations)&&p.assignedStations.length?p.assignedStations:Array.isArray(p.airports)?p.airports:[]).map(x=>String(typeof x==='object'?(x.stationCode||x.code||x.id):x).toUpperCase()),scopeType:String(p.scopeType||'').toUpperCase(),db};
 }
 function canEdit(a){return ADMIN.has(a.role)||a.accessLevel==='Editor'||a.accessLevel==='Admin';}
 function canRead(a,doc){
@@ -24,6 +24,7 @@ exports.handler=async event=>{
   const a=await actor(event),qs=event.queryStringParameters||{},key=S.keyOf(qs.key||'');const id=S.fileDocId(key),ref=a.db.collection('geFileRecords').doc(id);
   const method=event.httpMethod;
   if(method==='POST'){
+   if(key.startsWith('station360/'))throw S.fail(403,'PROTECTED_ATTACHMENT','Use the Station 360 upload workflow for record-linked attachments.');
    if(!canEdit(a))throw S.fail(403,'FORBIDDEN','Editor access required.');
    let body;try{body=JSON.parse(event.body||'{}')}catch{throw S.fail(400,'INVALID_JSON','Invalid JSON.');}
    if(typeof body.base64!=='string'||!body.base64||!(/^[A-Za-z0-9+/]+={0,2}$/).test(body.base64))throw S.fail(400,'FILE_REQUIRED','Valid file content is required.');
@@ -49,6 +50,15 @@ exports.handler=async event=>{
   const snap=await ref.get();let doc=snap.exists?snap.data():null;
   if(!doc){doc=await S.inspectLegacy(key);}
   if(!canRead(a,doc))throw S.fail(403,'FILE_FORBIDDEN','You cannot access this document.');
+  if(key.startsWith('station360/')){
+    const parts=/^station360\/([A-Z0-9_-]{2,12})\/(documents|lounges|groundHandlers|serviceProcurement|boSpaces|airportSystems)\/([\w.:-]{1,150})\/([\w-]{10,})$/.exec(key);
+    if(!parts)throw S.fail(403,'PROTECTED_ATTACHMENT','Invalid record-linked reference.');
+    const station=parts[1],ref=a.db.collection('portalData').doc(parts[2]).collection('records').doc(parts[3]),snapshot=await ref.get(),r=snapshot.data()||{};
+    const raw=r.stations||r.stationCodes||r.stationCode||r.station||r.airport||r.relatedAirport||r.bo||[];
+    const stations=(Array.isArray(raw)?raw:String(raw).split(/[,;|]/)).map(v=>String(typeof v==='object'?(v.stationCode||v.code||v.id):v).toUpperCase());
+    if(!snapshot.exists||!stations.includes(station)||!Array.isArray(r.station360Attachments)||!r.station360Attachments.some(x=>x.key===key))throw S.fail(403,'ATTACHMENT_SCOPE','Attachment is not linked to an accessible station record.');
+    if(method==='PATCH'||method==='DELETE')throw S.fail(403,'PROTECTED_ATTACHMENT','Station 360 attachment history is immutable from the generic file endpoint.');
+  }
   if(doc.status&&doc.status!=='active')throw S.fail(404,'FILE_NOT_FOUND','File is not available.');
   if(method==='PATCH'){
    if(!ADMIN.has(a.role)||!snap.exists)throw S.fail(403,'SHARING_FORBIDDEN','Only administrators can set explicit recipients.');
