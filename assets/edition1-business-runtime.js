@@ -8378,6 +8378,9 @@ window.geSetOwnershipFilterV1=function(value){
  if(selected&&selected!=='calendar')window.geSetCalendarWorkspace?.(selected);
 };
 function geOwnershipOptionsV1(){const value=window.GE_ACTIVITY_OWNER_FILTER||'mine';return '<select data-ge-ownership-filter aria-label="Activity Ownership" onchange="geSetOwnershipFilterV1(this.value)">'+[['mine','My Activities'],['initiatives','My Initiatives'],['unit','My Unit'],['station','My Station'],['shared','Shared Activities'],['all','All Accessible']].map(([id,label])=>`<option value="${id}" ${value===id?'selected':''}>${label}</option>`).join('')+'</select>'}
+// Export canonical ownership helpers for the separate Project/Gantt module scope.
+window.geOwnershipMatchesV1=geOwnershipMatchesV1;
+window.geOwnershipOptionsV1=geOwnershipOptionsV1;
 function geEnsureCalendarOwnershipV1(){const host=document.getElementById('geCalFiltersV252');if(!host||host.querySelector('[data-ge-ownership-filter]'))return;host.insertAdjacentHTML('afterbegin',geOwnershipOptionsV1())}
 function geCalFilteredV2533(){
   const j=document.getElementById('geCalJourneyV252')?.value||'';

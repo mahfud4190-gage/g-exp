@@ -23,3 +23,9 @@ if(!failed){const result=spawnSync(process.execPath,['tests/master-inbox-plannin
 if(!failed)require('./ui-integrity-gate.js');
 
 if(!failed){const result=spawnSync(process.execPath,['tests/financial-operational-contract.js'],{cwd:root,stdio:'inherit',env:process.env});if(result.status!==0){failed++;process.exitCode=1;}}
+
+// Network Management and Calendar/Project/Gantt restoration must run in Netlify's normal build gate.
+if(!failed){
+ const regression=spawnSync(process.execPath,['tests/network-calendar-regression-contract.js'],{cwd:root,stdio:'inherit',env:process.env});
+ if(regression.status!==0){failed++;process.exitCode=1;console.error('REGRESSION_GATE_FAIL network-calendar-regression-contract.js');}
+}
