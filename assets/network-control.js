@@ -6,8 +6,8 @@
 'use strict';
 const hostId='geNetworkControl';
 const domains={
- fra:{label:'FRA',collection:'documents',name:r=>r.title||r.name||r.documentNumber,ref:r=>r.documentNumber||r.fraReference||r.id,period:r=>r.utilizationEndDate||r.budgetYear||r.fiscalYear,fields:{title:'Title',remarks:'Notes',utilizationStartDate:'Utilization From',utilizationEndDate:'Utilization End'}},
- agreement:{label:'PKS / Agreements',sources:['lounges','groundHandlers','serviceProcurement','boSpaces','airportSystems','documents'],name:r=>r.serviceName||r.title||r.name||r.loungeName,ref:r=>r.agreementReference||r.agreementNumber||r.documentNumber||r.contractNumber||r.id,period:r=>r.effectiveTo||r.endDate||r.contractEnd,fields:{}},
+ fra:{label:'FRA',collection:'documents',name:r=>r.title||r.name||r.documentNumber,ref:r=>r.documentNumber||r.fraReference,period:r=>r.utilizationEndDate||r.budgetYear||r.fiscalYear,fields:{title:'Title',remarks:'Notes',utilizationStartDate:'Utilization From',utilizationEndDate:'Utilization End'}},
+ agreement:{label:'PKS / Agreements',sources:['lounges','groundHandlers','serviceProcurement','boSpaces','airportSystems','documents'],name:r=>r.serviceName||r.title||r.name||r.loungeName,ref:r=>r.agreementReference||r.agreementNumber||r.documentNumber||r.contractNumber,period:r=>r.effectiveTo||r.endDate||r.contractEnd,fields:{}},
  personnel:{label:'Human Resources',collection:'personnel',name:r=>r.role||r.position||r.name,ref:r=>r.jobTitle||r.id,period:r=>r.reportingPeriod,fields:{headcount:'Headcount',availability:'Availability',remarks:'Remarks'}},
  equipment:{label:'Equipment',collection:'stationMaterials',name:r=>r.itemName||r.equipmentName||r.name||r.title,ref:r=>r.id,period:r=>r.inspectionDueDate||r.maintenanceDueDate,fields:{quantity:'Quantity',condition:'Condition',inspectionDueDate:'Inspection Due'}},
  sky:{label:'Sky Priority',collection:'skyPriority',name:r=>r.serviceName||r.name||r.title,ref:r=>r.id,period:r=>r.reportingPeriod,fields:{availability:'Availability',readiness:'Readiness',remarks:'Remarks'}},
@@ -27,7 +27,7 @@ const agreement=r=>/AGREEMENT|CONTRACT|PKS|ADDENDUM|AMENDMENT/i.test([r.document
 const asDate=x=>/^\d{4}-\d{2}-\d{2}/.test(val(x))?val(x).slice(0,10):'';
 const years=r=>[r.budgetYear,r.fiscalYear,r.year,r.utilizationStartDate,r.utilizationEndDate,r.effectiveFrom,r.effectiveTo,r.startDate,r.endDate,r.contractStart,r.contractEnd,r.dueDate,r.inspectionDueDate,r.maintenanceDueDate,r.reportingPeriod].map(x=>{const m=val(x).match(/\b(20\d\d)\b/);return m?Number(m[1]):null}).filter(Boolean);
 const periodMatch=(r,mode,from,to)=>{if(mode==='all')return true;const ys=years(r);if(!ys.length)return false;const a=Math.min(...ys),b=Math.max(...ys);return a<=to&&b>=from};
-const state={category:'overview',createStation:null,station:'all',period:'all',from:new Date().getFullYear(),to:new Date().getFullYear(),q:'',editId:null,editStation:null,busy:false};
+const state={category:'overview',expandedStation:null,createStation:null,station:'all',period:'all',from:new Date().getFullYear(),to:new Date().getFullYear(),q:'',editId:null,editStation:null,busy:false};
 const permitted=()=>['super admin','superadmin','super administrator','management','head office','ge team','ground experience team'].includes(val((window.gxGetSession?.()||{}).role).toLowerCase());
 const isEditor=()=>{const s=window.gxGetSession?.()||{},role=val(s.role).toLowerCase(),level=val(s.accessLevel).toLowerCase();return ['super admin','superadmin','super administrator'].includes(role)||(['head office','ge team','ground experience team'].includes(role)&&level==='admin')};
 function getRows(){
@@ -45,7 +45,7 @@ function networkStations(){try{return window.GEStation360?.network360?.()||[]}ca
 const sourcePage=category=>({fra:'planning-documents-hub',agreement:'service-provider',personnel:'capability-classification',equipment:'station-resources',sky:'service-experience',capability:'capability-classification',monitoring:'monitoring-assessment',initiative:'inisiatif',budget:'budget-cost'})[category]||'airport-experience';
 const select=(id,options,current)=>`<select class="ge-input" id="${id}">${options.map(([v,t])=>`<option value="${esc(v)}" ${String(v)===String(current)?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
 const missingRow=station=>({station,collection:'',record:null,id:'',category:state.category,missing:true});
-function stationCodes(){const names=networkStations().map(x=>sc(x.code));return [...new Set([...names,...Object.keys(domains).flatMap(category=>{const old=state.category;state.category=category;const result=getRows().map(x=>x.station);state.category=old;return result;})])].filter(Boolean).sort()}
+function stationCodes(){const names=networkStations().map(x=>sc(x.code));return [...new Set([...names,...Object.keys(domains).flatMap(category=>{const old=state.category;state.category=category;const result=getRows().map(x=>x.station);state.category=old;return result;})])].filter(code=>/^[A-Z]{3}$/.test(code)&&code!=='ALL').sort()}
 function selectedRows(){const all=getRows().filter(x=>periodMatch(x.record,state.period,Number(state.from),state.period==='single'?Number(state.from):Number(state.to)));
  const grouped=new Map();all.forEach(row=>{const g=grouped.get(row.station)||[];g.push(row);grouped.set(row.station,g)});
  return stationCodes().filter(code=>state.station==='all'||code===state.station).flatMap(code=>grouped.get(code)||[missingRow(code)]).filter(x=>!state.q||[x.station,x.record&&domains[state.category].name(x.record),x.record&&domains[state.category].ref(x.record),x.record?.status].join(' ').toLowerCase().includes(state.q.toLowerCase()));}
@@ -53,44 +53,78 @@ function networkSummary(){const old=state.category;const grouped={};for(const ca
  return stationCodes().filter(code=>(state.station==='all'||code===state.station)&&(!state.q||code.toLowerCase().includes(state.q.toLowerCase()))).map(code=>{const counts=Object.fromEntries(Object.entries(grouped).map(([k,rows])=>[k,rows.filter(x=>x.station===code).length]));return {code,counts};});}
 function fieldInput(key,label,value){const isDate=/date$/i.test(key),numeric=/^(quantity|headcount|budgetYear)$/.test(key);return `<label>${esc(label)}<input class="ge-input" name="${esc(key)}" type="${isDate?'date':numeric?'number':'text'}" ${numeric?'min="0"':''} value="${esc(value??'')}" /></label>`}
 function editorFields(x){const d=domains[state.category];return Object.entries(d.fields||{}).map(([key,label])=>fieldInput(key,label,x.record?.[key]||'')).join('')}
+// Network Master Control: a vertical station matrix with contextual record tables.
+// Every data category remains in the expanded BO row; there is no category switch.
+const displayGroups=[
+ ['fra','FRA'],['agreement','PKS / Agreements'],['personnel','Human Resources'],
+ ['equipment','Equipment'],['sky','Sky Priority'],['capability','Capability'],
+ ['monitoring','Monitoring & Assessment'],['initiative','Initiatives & Milestones']
+];
+function categoryRows(category,station){
+ const previous=state.category;state.category=category;
+ try{return getRows().filter(x=>x.station===station&&periodMatch(x.record,state.period,Number(state.from),state.period==='single'?Number(state.from):Number(state.to)));}
+ finally{state.category=previous;}
+}
+function readableStatus(record){return val(record?.status||record?.readiness||record?.availability||record?.condition)||'Not reported'}
+function compactSummary(category,code){
+ const rows=categoryRows(category,code);if(!rows.length)return 'Not reported';
+ const values=[...new Set(rows.map(x=>readableStatus(x.record)).filter(x=>x!=='Not reported'))];
+ if(values.length===1)return values[0];
+ if(values.length>1)return 'Multiple statuses';
+ return 'Reported';
+}
+function networkCodes(){
+ const master=networkStations().map(x=>sc(x.code)).filter(x=>/^[A-Z]{3}$/.test(x));
+ return [...new Set(master.length?master:stationCodes())].sort();
+}
+function detailTable(category,code,editor){
+ const d=domains[category],rows=categoryRows(category,code),canCreate=editor&&category==='fra';
+ const add=canCreate?`<button type="button" class="ge-btn ge-nc-add" data-create-fra="${esc(code)}">Add FRA</button>`:'';
+ const content=rows.map(x=>{
+  const r=x.record,locked=category==='fra'&&['approved','superseded'].includes(val(r.status).toLowerCase());
+  const editing=editor&&state.editId===x.collection+':'+x.id&&state.editStation===code;
+  const canEdit=editor&&x.id&&!locked&&Object.keys(d.fields||{}).length;
+  const reference=category==='fra'?r.documentNumber||r.fraReference:
+    category==='agreement'?r.agreementReference||r.agreementNumber||r.documentNumber||r.contractNumber:
+    category==='initiative'?r.initiativeCode||r.code:'';
+  const ref=val(reference)||'Not assigned';
+  const item=d.name(r)||'—';
+  const editCells=editing?`<td colspan="4"><form class="ge-nc-edit-form" data-edit-form="1"><div class="ge-nc-edit-fields">${editorFields(x)}</div><div class="ge-nc-edit-actions"><button class="ge-btn primary" type="submit">Save</button><button class="ge-btn" type="button" data-cancel-edit="1">Cancel</button></div></form></td>`:
+    `<td>${esc(ref)}</td><td>${esc(item)}</td><td>${esc(d.period(r)||'—')}</td><td>${esc(readableStatus(r))}</td>`;
+  const actions=`${canEdit&&!editing?`<button class="ge-btn ge-nc-inline-btn" type="button" data-edit="${esc(x.collection+':'+x.id)}" data-category="${category}" data-station="${esc(code)}">Edit</button>`:''}<a class="ge-link" href="app.html?page=${sourcePage(category)}">Source</a>`;
+  return `<tr>${editCells}<td class="ge-nc-actions">${actions}</td></tr>`;
+ }).join('');
+ return `<section class="ge-nc-group" aria-label="${esc(d.label)} for ${esc(code)}"><div class="ge-nc-group-head"><h4>${esc(d.label)}</h4>${add}</div><div class="ge-nc-inner-table"><table data-table-manual="true"><thead><tr><th scope="col">Business Reference</th><th scope="col">Item / Service</th><th scope="col">Period / Due</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead><tbody>${content||'<tr><td colspan="5" class="ge-nc-empty">No records for this period. Data may be maintained on the source page.</td></tr>'}</tbody></table></div></section>`;
+}
 function render(){
  const host=document.getElementById(hostId);if(!host)return;
- const editor=isEditor(),overview=state.category==='overview';
- const options=[['overview','Station Overview'],...Object.entries(domains).map(([v,d])=>[v,d.label])];
- const stationOptions=[['all','All Stations'],...stationCodes().map(x=>[x,x])];
+ const editor=isEditor();
+ const codes=networkCodes().filter(code=>(state.station==='all'||code===state.station)&&(!state.q||code.toLowerCase().includes(state.q.toLowerCase())));
+ const stationOptions=[['all','All Stations'],...networkCodes().map(code=>[code,code])];
  const filters=`<div class="ge-nc-filter" role="group" aria-label="Network filters">
- <label>Category${select('geNcCategory',options,state.category)}</label><label>Station${select('geNcStation',stationOptions,state.station)}</label>
+ <label>Station${select('geNcStation',stationOptions,state.station)}</label>
  <label>Period${select('geNcPeriod',[['all','All Periods'],['single','Single Year'],['range','Year Range']],state.period)}</label>
  ${state.period!=='all'?`<label>From Year<input id="geNcFrom" class="ge-input" type="number" min="2000" max="2100" value="${state.from}" /></label>`:''}
  ${state.period==='range'?`<label>To Year<input id="geNcTo" class="ge-input" type="number" min="2000" max="2100" value="${state.to}" /></label>`:''}
- <label>Search<input id="geNcSearch" class="ge-input" value="${esc(state.q)}" placeholder="Station or record..." /></label></div>`;
- const th=t=>`<th scope="col">${t}</th>`;
- let table='',total=0,covered=0;
- if(overview){const data=networkSummary();total=data.length;covered=data.length;
-  const cols=[['fra','FRA'],['agreement','PKS'],['personnel','HR'],['equipment','Equipment'],['sky','Sky Priority'],['capability','Capability'],['monitoring','Monitoring'],['initiative','Initiative']];
-  table=`<thead><tr>${th('Branch Office')}${cols.map(c=>th(c[1])).join('')}${th('Details')}</tr></thead><tbody>${data.map(({code,counts})=>`<tr><th scope="row">${esc(code)}</th>${cols.map(([category])=>`<td><button class="ge-nc-count" type="button" data-category="${category}" data-station="${esc(code)}" aria-label="${esc(code)} ${esc(category)}: ${counts[category]} records">${counts[category]?counts[category]:'—'}</button></td>`).join('')}<td><a class="ge-link" href="app.html?page=station-360&amp;station=${encodeURIComponent(code)}">Station 360</a></td></tr>`).join('')||'<tr><td colspan="10">No stations found.</td></tr>'}</tbody>`;
- }else{
-  const rows=selectedRows();total=rows.filter(x=>!x.missing).length;covered=new Set(rows.filter(x=>!x.missing).map(x=>x.station)).size;
-  const d=domains[state.category],fields=d.fields||{};
-  table=`<thead><tr>${['Station','Reference','Item / Service','Period / Due','Status',editor?'Update / Details':'Details'].map(th).join('')}</tr></thead><tbody>${rows.map(x=>{
-   if(x.missing){const create=editor&&state.category==='fra'?`<button class="ge-btn primary ge-nc-inline-btn" type="button" data-create-fra="${esc(x.station)}">Add FRA</button>`:'';
-    return `<tr class="ge-nc-missing"><th scope="row">${esc(x.station)}</th><td>—</td><td>Not reported</td><td>—</td><td>Not reported</td><td>${create}${editor&&state.category!=='fra'?`<a class="ge-link" href="app.html?page=${sourcePage(state.category)}">Open source</a>`:''}<a class="ge-link" href="app.html?page=station-360&amp;station=${encodeURIComponent(x.station)}">Station 360</a></td></tr>`;
-   }
-   const r=x.record,editing=editor&&state.editId===x.collection+':'+x.id&&state.editStation===x.station,createExtra=editor&&state.category==='fra';
-   const locked=state.category==='fra'&&['approved','superseded'].includes(val(r.status).toLowerCase());
-   const cells=editing?`<td colspan="4"><form class="ge-nc-edit-form" data-edit-form="1"><div class="ge-nc-edit-fields">${editorFields(x)}</div><div class="ge-nc-edit-actions"><button class="ge-btn primary" type="submit">Save</button><button class="ge-btn" type="button" data-cancel-edit="1">Cancel</button></div></form></td>`:`<td>${esc(d.ref(r)||'—')}</td><td>${esc(d.name(r)||'—')}</td><td>${esc(d.period(r)||'—')}</td><td>${esc(r.status||r.availability||r.condition||'—')}</td>`;
-   return `<tr><th scope="row">${esc(x.station)}</th>${cells}<td class="ge-nc-actions">${editor&&x.id&&Object.keys(fields).length&&!locked&&!editing?`<button type="button" class="ge-btn ge-nc-inline-btn" data-edit="${esc(x.collection+':'+x.id)}" data-station="${esc(x.station)}">Edit</button>`:''}${createExtra?`<button class="ge-btn ge-nc-inline-btn" type="button" data-create-fra="${esc(x.station)}">Add FRA</button>`:''}<a class="ge-link" href="app.html?page=station-360&amp;station=${encodeURIComponent(x.station)}">Details</a><a class="ge-link" href="app.html?page=${sourcePage(state.category)}">Source</a></td></tr>`;
-  }).join('')||'<tr><td colspan="6">No stations match the selected filters.</td></tr>'}</tbody>`;
- }
- const newFra=editor&&state.createStation?`<form class="ge-nc-create" id="geNcCreateFRA"><div class="ge-nc-create-head"><strong>New FRA — ${esc(state.createStation)}</strong><button type="button" class="ge-btn" data-cancel-create>Cancel</button></div><p>Creates a Draft FRA in the existing Planning Documents collection. Approval remains in the source workflow.</p><div class="ge-nc-edit-fields">${fieldInput('documentNumber','FRA Reference','')}${fieldInput('title','Title','')}${fieldInput('budgetYear','Fiscal Year',new Date().getFullYear())}${fieldInput('utilizationStartDate','Utilization From','')}${fieldInput('utilizationEndDate','Utilization End','')}${fieldInput('remarks','Notes','')}</div><div class="ge-nc-edit-actions"><button class="ge-btn primary" type="submit">Save Draft FRA</button></div></form>`:'';
- host.innerHTML=`<div class="ge-nc-content"><div class="ge-nc-title"><div><h2>Network Management Control</h2><p>All Branch Offices · Operational pages remain the source of truth.</p></div><span class="ge-nc-mode">${editor?'HO Admin / Superadmin — editable fields':'Consolidated read-only view'}</span></div>${filters}<div class="ge-nc-summary" id="geNcStatus" role="status" aria-live="polite">${overview?`${total} stations · Cross-domain overview`:`${total} records · ${covered} stations with records · ${stationCodes().length} stations in network`}</div>${state.category==='budget'?'<p class="ge-nc-note">Budget amounts and approvals remain in Budget & Financial. <a href="app.html?page=budget-cost">Open Budget & Financial</a>.</p>':''}${newFra}<div class="ge-table-wrap ge-nc-table"><table data-table-manual="true">${table}</table></div></div>`;
- const bind=(id,event,key,convert=x=>x)=>host.querySelector('#'+id)?.addEventListener(event,e=>{state[key]=convert(e.target.value);if(key==='category'||key==='station'){state.editId=null;state.createStation=null;}render()});
- bind('geNcCategory','change','category');bind('geNcStation','change','station');bind('geNcPeriod','change','period');bind('geNcFrom','change','from',Number);bind('geNcTo','change','to',Number);
- host.querySelector('#geNcSearch')?.addEventListener('change',e=>{state.q=e.target.value;render()});
- host.querySelectorAll('[data-category]').forEach(btn=>btn.addEventListener('click',()=>{state.category=btn.dataset.category;state.station='all';state.editId=null;state.createStation=null;render()}));
- host.querySelectorAll('[data-edit]').forEach(btn=>btn.addEventListener('click',()=>{state.editId=btn.dataset.edit;state.editStation=btn.dataset.station;state.createStation=null;render()}));
+ <label>Search BO<input id="geNcSearch" class="ge-input" value="${esc(state.q)}" placeholder="Station code" /></label></div>`;
+ const fraForm=code=>editor&&state.createStation===code?`<form class="ge-nc-create" id="geNcCreateFRA"><div class="ge-nc-create-head"><strong>New FRA — ${esc(code)}</strong><button type="button" class="ge-btn" data-cancel-create>Cancel</button></div><p>Creates Draft FRA metadata in Planning Documents. Approval remains in the source workflow.</p><div class="ge-nc-edit-fields">${fieldInput('documentNumber','FRA Reference','')}${fieldInput('title','Title','')}${fieldInput('budgetYear','Fiscal Year',new Date().getFullYear())}${fieldInput('utilizationStartDate','Utilization From','')}${fieldInput('utilizationEndDate','Utilization End','')}${fieldInput('remarks','Notes','')}</div><div class="ge-nc-edit-actions"><button class="ge-btn primary" type="submit">Save Draft FRA</button></div></form>`:'';
+ const rows=codes.map(code=>{
+  const expanded=state.expandedStation===code;
+  const service=compactSummary('agreement',code),capability=compactSummary('capability',code),cx=compactSummary('monitoring',code);
+  const expiring=categoryRows('agreement',code).some(x=>{const end=asDate(x.record.effectiveTo||x.record.endDate||x.record.contractEnd);return end&&end<new Date().toISOString().slice(0,10)});
+  const agreementStatus=expiring?'Expired agreement':service;
+  const attention=[...categoryRows('agreement',code),...categoryRows('monitoring',code),...categoryRows('equipment',code)].filter(x=>/expired|overdue|delayed|revision required|action required/i.test(readableStatus(x.record))).length;
+  return `<tr class="ge-nc-station-row${expanded?' is-expanded':''}"><th scope="row">${esc(code)}</th><td>${esc(service)}</td><td>${esc(capability)}</td><td>${esc(cx)}</td><td>${esc(agreementStatus)}</td><td>${attention?`${attention} records require attention`:'—'}</td><td><button type="button" class="ge-btn ge-nc-expand" data-expand="${esc(code)}" aria-expanded="${expanded}" aria-controls="geNcDetails-${esc(code)}">${expanded?'Hide details':'Details'}</button></td></tr>${expanded?`<tr class="ge-nc-expanded-row"><td colspan="7"><div id="geNcDetails-${esc(code)}" class="ge-nc-expanded"><div class="ge-nc-expanded-header"><div><h3>${esc(code)} — Consolidated Details</h3><p>Source-linked records · ${state.period==='all'?'All Periods':'Filtered Period'}</p></div><a class="ge-link" href="app.html?page=station-360&amp;station=${encodeURIComponent(code)}">Station 360</a></div>${fraForm(code)}${displayGroups.map(([category])=>detailTable(category,code,editor)).join('')}</div></td></tr>`:''}`;
+ }).join('');
+
+ host.innerHTML=`<div class="ge-nc-content"><div class="ge-nc-title"><div><h2>Network Management Control</h2><p>All Branch Offices · One row per station · Expand for source-linked records.</p></div><span class="ge-nc-mode">${editor?'HO Admin / Superadmin · Permitted updates':'Read-only consolidated view'}</span></div>${filters}<div class="ge-nc-summary" id="geNcStatus" role="status" aria-live="polite">${codes.length} Branch Offices · ${state.period==='all'?'All Periods':'Selected Period'} · Select Details to inspect all domains</div><div class="ge-nc-table"><table data-table-manual="true"><thead><tr><th scope="col">Branch Office</th><th scope="col">Services</th><th scope="col">Capability</th><th scope="col">Monitoring / CX</th><th scope="col">Agreements</th><th scope="col">Attention</th><th scope="col">Details</th></tr></thead><tbody>${rows||'<tr><td colspan="7">No Branch Offices match the selected filters.</td></tr>'}</tbody></table></div></div>`;
+ const bind=(id,key,convert=x=>x)=>host.querySelector('#'+id)?.addEventListener('change',e=>{state[key]=convert(e.target.value);state.editId=null;state.createStation=null;render()});
+ bind('geNcStation','station');bind('geNcPeriod','period');bind('geNcFrom','from',Number);bind('geNcTo','to',Number);
+ host.querySelector('#geNcSearch')?.addEventListener('input',e=>{state.q=e.target.value;const begin=e.target.selectionStart;render();const input=host.querySelector('#geNcSearch');input?.focus();input?.setSelectionRange(begin,begin)});
+ host.querySelectorAll('[data-expand]').forEach(btn=>btn.addEventListener('click',()=>{const code=btn.dataset.expand;state.expandedStation=state.expandedStation===code?null:code;state.editId=null;state.createStation=null;render()}));
+ host.querySelectorAll('[data-edit]').forEach(btn=>btn.addEventListener('click',()=>{state.category=btn.dataset.category;state.editId=btn.dataset.edit;state.editStation=btn.dataset.station;state.createStation=null;render()}));
  host.querySelector('[data-cancel-edit]')?.addEventListener('click',()=>{state.editId=null;state.editStation=null;render()});
- host.querySelectorAll('[data-create-fra]').forEach(btn=>btn.addEventListener('click',()=>{state.editId=null;state.createStation=btn.dataset.createFra;render();host.querySelector('#geNcCreateFRA')?.scrollIntoView({block:'nearest'})}));
+ host.querySelectorAll('[data-create-fra]').forEach(btn=>btn.addEventListener('click',()=>{state.category='fra';state.editId=null;state.createStation=btn.dataset.createFra;render();host.querySelector('#geNcCreateFRA')?.scrollIntoView({block:'nearest'})}));
  host.querySelector('[data-cancel-create]')?.addEventListener('click',()=>{state.createStation=null;render()});
  host.querySelector('[data-edit-form]')?.addEventListener('submit',save);
  host.querySelector('#geNcCreateFRA')?.addEventListener('submit',createFra);

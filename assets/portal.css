@@ -5942,54 +5942,45 @@ html body.portal-ready.portal-shell-ready .ge-session .ge-period-filter select[h
 .planning-attachment-image{max-width:100%;max-height:520px;object-fit:contain;display:block;margin:12px auto}
 .planning-attachment-pdf{width:100%;height:520px;border:1px solid var(--ge-border,#dbe2ea)}
 
-/* Network-wide management control: scoped styling; existing map and Station 360 unaffected. */
-.ge-network-management{margin-top:16px}
-.ge-nc-title{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
-.ge-nc-title h2{margin:0 0 4px}
-.ge-nc-title p,.ge-nc-note,.ge-nc-status{color:var(--muted,#657385);font-size:13px}
-.ge-nc-mode{font-size:12px;border:1px solid var(--line,#cbd5e1);border-radius:8px;padding:6px 10px}
-.ge-nc-filter{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}
-.ge-nc-filter label{display:grid;gap:5px;min-width:130px;flex:1 1 145px;font-size:12px}
-.ge-nc-table{overflow-x:auto}
-.ge-nc-table table{width:100%;min-width:850px;border-collapse:collapse}
-.ge-nc-table th,.ge-nc-table td{padding:10px 12px;vertical-align:top;text-align:left}
-.ge-nc-table td:last-child{white-space:nowrap}
-.ge-nc-edit-form{padding:12px;background:var(--surface,#f5f7fa);border-radius:8px}
-.ge-nc-edit-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
-.ge-nc-edit-fields label{display:grid;gap:5px;font-size:12px;white-space:normal}
-.ge-nc-edit-actions{display:flex;gap:8px;margin-top:12px}
-
-/* 2026-12-15 — Network management canonical contained layout (not a global override). */
-.ge-network-management{box-sizing:border-box;width:100%;max-width:100%;margin:24px 0;border-radius:16px;overflow:hidden;padding:0;background:#fff;border:1px solid var(--ge-border,#dbe2ea)}
-.ge-network-management .ge-nc-content{padding:24px 28px 28px;min-width:0}
-.ge-network-management .ge-nc-title{margin-bottom:22px;align-items:center}
-.ge-network-management .ge-nc-title h2{font-size:22px;line-height:1.3;color:#163b5b;margin:0 0 5px}
-.ge-network-management .ge-nc-title p{margin:0;line-height:1.5}
-.ge-network-management .ge-nc-mode{white-space:normal;text-align:center;max-width:260px;background:#f6f9fc;color:#294c69}
-.ge-network-management .ge-nc-filter{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:0 0 18px}
-.ge-network-management .ge-nc-filter label{min-width:0;display:grid;gap:7px;font-size:12px;font-weight:600;color:#486176}
-.ge-network-management .ge-nc-filter .ge-input{box-sizing:border-box;width:100%;min-width:0;min-height:44px;margin:0;background:#fff}
-.ge-network-management .ge-nc-summary{margin:0 0 18px;font-size:13px;color:#5a7185}
-.ge-network-management .ge-nc-table{max-width:100%;overflow-x:auto;border:1px solid #dae3ed;border-radius:12px}
-.ge-network-management .ge-nc-table table{width:100%;min-width:850px;border-collapse:collapse;table-layout:auto}
-.ge-network-management .ge-nc-table th,.ge-network-management .ge-nc-table td{padding:13px 14px;vertical-align:middle;text-align:left;border-bottom:1px solid #e5eaf0;font-size:13px;overflow-wrap:anywhere}
-.ge-network-management .ge-nc-table thead th{background:#f5f8fc;color:#3c5870;font-size:12px;font-weight:700;white-space:nowrap}
-.ge-network-management .ge-nc-table tbody th{font-weight:700;color:#193e5c}
-.ge-network-management .ge-nc-table tbody tr:last-child th,.ge-network-management .ge-nc-table tbody tr:last-child td{border-bottom:0}
-.ge-network-management .ge-nc-table tbody tr:hover{background:#f8fbfe}
-.ge-network-management .ge-nc-missing{color:#77899a;background:#fcfdff}
-.ge-network-management .ge-nc-actions{white-space:normal;min-width:180px}
-.ge-network-management .ge-nc-actions .ge-link{display:inline-block;margin:4px 9px 4px 0;white-space:nowrap}
-.ge-network-management .ge-nc-inline-btn{margin:3px 6px 3px 0;font-size:12px}
-.ge-network-management .ge-nc-count{min-width:44px;height:35px;padding:0 12px;border:1px solid #cbd8e6;border-radius:8px;background:#fff;color:#17466e;font-weight:600;cursor:pointer}
-.ge-network-management .ge-nc-count:hover,.ge-network-management .ge-nc-count:focus-visible{background:#eaf2fa;border-color:#8eaecb}
-.ge-network-management .ge-nc-edit-form{padding:3px 0;background:transparent;border-radius:0}
+/* Network Management Control — single scoped layout contract, inherits portal font. */
+.ge-network-management{box-sizing:border-box;width:100%;min-width:0;margin:24px 0;background:var(--ge-surface,#fff);border:1px solid var(--ge-border,#dbe2ea);border-radius:14px;font-family:inherit;font-size:14px;line-height:1.45;color:inherit}
+.ge-network-management .ge-nc-content{padding:24px;min-width:0}
+.ge-network-management .ge-nc-title{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.ge-network-management .ge-nc-title h2{margin:0 0 6px;font-family:inherit;font-size:21px;line-height:1.3;font-weight:700}
+.ge-network-management .ge-nc-title p,.ge-network-management .ge-nc-expanded-header p{margin:0;color:var(--muted,#657385);font-size:13px}
+.ge-network-management .ge-nc-mode{padding:7px 11px;border:1px solid var(--ge-border,#dbe2ea);border-radius:8px;font-size:12px;color:var(--muted,#657385);max-width:260px}
+.ge-network-management .ge-nc-filter{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.ge-network-management .ge-nc-filter label,.ge-network-management .ge-nc-edit-fields label{display:grid;gap:7px;min-width:0;font-size:13px;font-weight:600}
+.ge-network-management .ge-nc-filter .ge-input,.ge-network-management .ge-nc-edit-fields .ge-input{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:42px;margin:0;font:inherit;font-weight:400}
+.ge-network-management .ge-nc-summary{color:var(--muted,#657385);font-size:13px;margin-bottom:14px}
+.ge-network-management .ge-nc-table{width:100%;overflow-x:auto;border:1px solid var(--ge-border,#dbe2ea);border-radius:10px}
+.ge-network-management .ge-nc-table>table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:720px}
+.ge-network-management .ge-nc-table>table>thead th{background:var(--ge-bg,#f6f8fb);font-weight:700;font-size:13px}
+.ge-network-management .ge-nc-table th,.ge-network-management .ge-nc-table td{padding:13px 14px;text-align:left;vertical-align:middle;border-bottom:1px solid var(--ge-border,#dbe2ea);font-size:13px;line-height:1.45;overflow-wrap:break-word}
+.ge-network-management .ge-nc-station-row th{font-weight:700}
+.ge-network-management .ge-nc-station-row:hover{background:var(--ge-bg,#f6f8fb)}
+.ge-network-management .ge-nc-station-row.is-expanded{background:var(--ge-bg,#f6f8fb)}
+.ge-network-management .ge-nc-expanded-row>td{padding:0;border-bottom:1px solid var(--ge-border,#dbe2ea)}
+.ge-network-management .ge-nc-expanded{padding:20px 22px;background:var(--ge-bg,#f6f8fb)}
+.ge-network-management .ge-nc-expanded-header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.ge-network-management .ge-nc-expanded-header h3{font-size:17px;line-height:1.3;margin:0 0 4px;font-family:inherit}
+.ge-network-management .ge-nc-group{background:#fff;border:1px solid var(--ge-border,#dbe2ea);border-radius:10px;margin-top:12px;overflow:hidden}
+.ge-network-management .ge-nc-group-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--ge-border,#dbe2ea)}
+.ge-network-management .ge-nc-group-head h4{margin:0;font-family:inherit;font-size:14px}
+.ge-network-management .ge-nc-inner-table{overflow-x:auto}
+.ge-network-management .ge-nc-inner-table table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:650px}
+.ge-network-management .ge-nc-inner-table th,.ge-network-management .ge-nc-inner-table td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--ge-border,#dbe2ea);font-size:13px;overflow-wrap:break-word;vertical-align:middle}
+.ge-network-management .ge-nc-inner-table thead th{font-weight:600;background:var(--ge-bg,#f6f8fb)}
+.ge-network-management .ge-nc-inner-table tbody tr:last-child td{border-bottom:0}
+.ge-network-management .ge-nc-empty{color:var(--muted,#657385)}
+.ge-network-management .ge-nc-actions{white-space:normal}
+.ge-network-management .ge-nc-actions .ge-link{display:inline-block;margin:3px 8px 3px 0}
+.ge-network-management .ge-nc-expand,.ge-network-management .ge-nc-inline-btn,.ge-network-management .ge-nc-add{font:inherit;min-height:36px;padding:6px 12px}
 .ge-network-management .ge-nc-edit-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
-.ge-network-management .ge-nc-edit-fields label{display:grid;gap:6px;min-width:0;font-size:12px;font-weight:600;color:#486176}
-.ge-network-management .ge-nc-edit-fields .ge-input{box-sizing:border-box;width:100%;min-width:0}
-.ge-network-management .ge-nc-edit-actions{display:flex;gap:9px;margin-top:14px}
-.ge-network-management .ge-nc-create{padding:18px;margin:0 0 18px;border:1px solid #c9d9e8;border-radius:12px;background:#f8fafc}
-.ge-network-management .ge-nc-create-head{display:flex;justify-content:space-between;gap:12px;align-items:center}
-.ge-network-management .ge-nc-create p{font-size:12px;color:#61798e;margin:9px 0 16px}
-@media(max-width:1100px){.ge-network-management .ge-nc-filter{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:620px){.ge-network-management .ge-nc-content{padding:18px 14px}.ge-network-management .ge-nc-filter{grid-template-columns:minmax(0,1fr)}.ge-network-management .ge-nc-title{align-items:flex-start}.ge-network-management .ge-nc-title h2{font-size:19px}}
+.ge-network-management .ge-nc-edit-form{padding:8px 0}
+.ge-network-management .ge-nc-edit-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}
+.ge-network-management .ge-nc-create{border:1px solid var(--ge-border,#dbe2ea);border-radius:10px;background:var(--ge-bg,#f6f8fb);padding:18px;margin:0 0 18px}
+.ge-network-management .ge-nc-create-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ge-network-management .ge-nc-create p{font-size:13px;color:var(--muted,#657385)}
+@media(max-width:1000px){.ge-network-management .ge-nc-filter{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.ge-network-management .ge-nc-content{padding:16px}.ge-network-management .ge-nc-filter{grid-template-columns:1fr}.ge-network-management .ge-nc-expanded{padding:12px}}
