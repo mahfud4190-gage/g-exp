@@ -1,3 +1,9 @@
+## 2026-12-21 — Budget register pagination, BO source consistency, batch draft entry
+- Fixed recurring stacked table pagers by keeping one manual Budget Register table across financial refreshes.
+- Added a compact multi-station draft review grid using existing GEBudgetCost.save; no approval or actual write, duplicate preflight, per-row errors.
+- Network matrix BO roster now follows canonical airport master used by the Airport Experience list/map; source data only falls back when canonical airport master is empty.
+- No Firestore data migration, no changes to Station 360, map marker editing, or approval workflows.
+
 ## 2026-12-15 — G-Exp branch g-exp1 Netlify regression and canonical financial host repair (delta)
 - Baseline: exact user-uploaded g-exp-g-exp1(1).zip (not an earlier delta or reconstructed source). No GitHub or Firebase changes performed.
 - Initiative Save action keeps its existing form submit handler and explicit type="submit"; corrected the displayed label from "Simpan" to "Save" to satisfy the active R103 regression assertion and English UI standard.

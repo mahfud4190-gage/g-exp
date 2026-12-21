@@ -74,8 +74,12 @@ function compactSummary(category,code){
  return 'Reported';
 }
 function networkCodes(){
- const master=networkStations().map(x=>sc(x.code)).filter(x=>/^[A-Z]{3}$/.test(x));
- return [...new Set(master.length?master:stationCodes())].sort();
+ // Same canonical airport/station master as the Airport Experience Network list and map.
+ // Do not derive additional BO rows from free-text operational records.
+ const airports=arr(window.GEStore?.get?.()?.airports);
+ const master=airports.map(x=>sc(x.code||x.iata||x.stationCode||x.airportCode)).filter(x=>/^[A-Z]{3}$/.test(x)&&x!=='ALL');
+ const network=networkStations().map(x=>sc(x.code)).filter(x=>/^[A-Z]{3}$/.test(x)&&x!=='ALL');
+ return [...new Set(master.length?master:network)].sort();
 }
 function detailTable(category,code,editor){
  const d=domains[category],rows=categoryRows(category,code),canCreate=editor&&category==='fra';
@@ -157,7 +161,7 @@ async function createFra(ev){ev.preventDefault();if(!isEditor()||state.busy||!st
 async function init(){
  if(!document.getElementById(hostId))return;
  const host=document.getElementById(hostId);if(!permitted()){host.remove();return;}host.innerHTML='<p class="ge-nc-note">Loading network data…</p>';
- try{await window.GEStore?.hydrate?.(keys);render()}catch(error){host.innerHTML='<p class="ge-nc-note" role="alert">Network data could not be loaded. '+esc(error.message)+'</p>'}
+ try{await window.GEStore?.hydrate?.([...keys,'airports']);render()}catch(error){host.innerHTML='<p class="ge-nc-note" role="alert">Network data could not be loaded. '+esc(error.message)+'</p>'}
 }
 window.GENetworkControl={init,domains,stationCodes:stations,periodMatch};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();

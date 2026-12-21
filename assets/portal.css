@@ -6002,3 +6002,19 @@ html body.portal-ready.portal-shell-ready .ge-session .ge-period-filter select[h
 .glp-footer{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:16px;flex-wrap:wrap}
 @media(max-width:1100px){.glp-workspace .ge-form-grid.glp-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.glp-workspace{padding:16px}.glp-workspace .ge-form-grid.glp-controls{grid-template-columns:minmax(0,1fr)}}
+
+/* Budget & Financial — canonical compact multi-station draft grid (no overrides). */
+.ge-budget-bulk{margin:20px 0;padding:20px 22px;border:1px solid var(--ge-border,#dbe2ea);border-radius:12px;background:var(--ge-card,#fff);font-family:inherit}
+.ge-budget-bulk-head{display:flex;gap:16px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.ge-budget-bulk h4{margin:0 0 6px;font:inherit;font-size:16px;font-weight:700}
+.ge-budget-bulk p{margin:4px 0 12px;color:var(--muted,#657385);font-size:13px}
+.ge-budget-bulk-scroll{overflow-x:auto;margin-top:14px}
+.ge-budget-bulk-scroll table{width:100%;min-width:950px;table-layout:fixed;border-collapse:collapse}
+.ge-budget-bulk-scroll th,.ge-budget-bulk-scroll td{padding:10px 9px;text-align:left;vertical-align:middle;border-bottom:1px solid var(--ge-border,#dbe2ea);font-size:13px}
+.ge-budget-bulk-scroll th:nth-child(4){width:24%}
+.ge-budget-bulk-scroll input,.ge-budget-bulk-scroll select{box-sizing:border-box;max-width:100%;width:100%;min-width:0;min-height:38px;padding:7px 9px;font:inherit}
+.ge-budget-bulk-result{font-size:12px;color:var(--muted,#657385)}
+.ge-budget-bulk-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:14px}
+@media(max-width:720px){.ge-budget-bulk{padding:16px}}
+
+.glp-bulk-selection{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0;font-family:inherit}.glp-bulk-selection span{font-size:12px;color:var(--muted,#657385)}

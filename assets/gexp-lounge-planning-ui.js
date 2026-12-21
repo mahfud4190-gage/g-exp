@@ -8,6 +8,7 @@ const html=`<div class="ge-panel glp-workspace"><div class="ge-panel-head"><div>
  <div class="ge-form-grid glp-controls"><label>Planning Workbook<input id="glpFile" type="file" accept=".xlsx"></label><label>Station<input id="glpStation" placeholder="All Stations" maxlength="4"></label><label>Fiscal Year<input id="glpYear" type="number" min="2000" max="2100" placeholder="All Periods"></label>
  <div class="glp-actions"><button id="glpPreview" class="ge-btn" type="button">Preview &amp; Validate</button><button id="glpClear" class="ge-btn" type="button">Clear Review</button></div></div>
  <div class="glp-summary" id="glpStats" aria-live="polite">No workbook loaded.</div>
+ ${financePage?'<div class="glp-bulk-selection"><button type="button" class="ge-btn secondary" id="glpSelectEligible">Select All Eligible</button><button type="button" class="ge-btn secondary" id="glpClearSelection">Clear Selection</button><span>Only validated records are eligible for draft submission.</span></div>':''}
  <p id="glpStatus" role="status" aria-live="polite"></p>
  <div class="ge-table-wrap"><table data-table-manual class="glp-table"><thead><tr>${financePage?'<th>Select</th>':''}<th>Station</th><th>Fiscal Year</th><th>Forecast Method</th><th>Visitors</th><th>Rate</th><th>Calculated Requirement</th><th>Review</th><th>Details</th></tr></thead><tbody id="glpRows"><tr><td colspan="${financePage?9:8}">Upload a Lounge Visitor &amp; Budget Planning workbook to begin.</td></tr></tbody></table></div>
  <div id="glpDetails" hidden></div>
@@ -59,6 +60,8 @@ async function confirm(){if(!financePage||!window.GEBudgetCost)throw Error('Open
  for(const r of toSave)selectedKeys.delete(r.key);render();report(`${committed} draft forecast(s) saved to canonical financialForecasts. No approval or actual data was changed.`);
  }catch(e){report(`Partial operation: ${committed} saved. ${e.message}. Reload to review duplicates before retrying.`)}finally{btn.disabled=false;}}
 $('glpPreview').onclick=async()=>{const b=$('glpPreview');b.disabled=true;report('Reading workbook and checking source mapping…');try{await window.GEStore?.waitAuth?.();await window.GEStore?.hydrate?.(['airports','lounges']);await preview()}catch(e){ready=false;staged=[];render();report('Review failed: '+e.message)}finally{b.disabled=false}};
+$('glpSelectEligible')?.addEventListener('click',()=>{for(const row of visible())if(!validations(row).length)selectedKeys.add(row.key);render();report(`${selectedKeys.size} eligible draft forecast(s) selected for review.`);});
+$('glpClearSelection')?.addEventListener('click',()=>{selectedKeys.clear();render();report('Selection cleared.');});
 $('glpClear').onclick=()=>{ready=false;fileName='';staged=[];selectedKeys.clear();$('glpFile').value='';$('glpDetails').hidden=true;render();report('Review cleared. No data deleted.')};
 $('glpStation').oninput=render;$('glpYear').oninput=render;
 $('glpConfirm')?.addEventListener('click',()=>confirm().catch(e=>report('Not saved: '+e.message)));
