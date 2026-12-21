@@ -1,8 +1,8 @@
 /* Integrated Budget Import: workbook preview -> validated Firestore transaction.
  * Reads Excel in memory; never stores workbook contents in browser storage.
  */
-(function(){'use strict';
-const host=document.getElementById('gexpBudgetWorkbookImport');if(!host)return;
+window.GEWorkbookMount=function(){'use strict';
+const host=document.getElementById('gexpBudgetWorkbookImport');if(!host)return;if(host.dataset.mounted)return;host.dataset.mounted='1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const string=x=>String(x??'').trim(),upper=x=>string(x).toUpperCase();
 const number=x=>x==null||String(x).trim()===''?null:Number(x);
@@ -64,5 +64,5 @@ async function stage(){const file=$('gbwiFile').files?.[0];if(!file)throw Error(
 $('gbwiFile').addEventListener('change',()=>{$('gbwiCommit').disabled=true;preview=null;staged=[];$('gbwiResults').textContent='';});
 for(const id of ['gbwiYear','gbwiOwner','gbwiImportCE'])$(id).addEventListener(id==='gbwiImportCE'?'change':'input',()=>{$('gbwiCommit').disabled=true;preview=null;});
 $('gbwiPreview').addEventListener('click',async()=>{const b=$('gbwiPreview');b.disabled=true;$('gbwiCommit').disabled=true;status('Validating workbook against Firestore Master Data…');try{await stage()}catch(e){status('Preview failed: '+e.message)}finally{b.disabled=false}});
-$('gbwiCommit').addEventListener('click',async()=>{if(!preview||preview.conflicts.length||!staged.length)return;const b=$('gbwiCommit');b.disabled=true;status('Importing approved preview into Firestore…');try{const result=await api('COMMIT');status(`Import confirmed: ${result.newRecords} new records, ${result.unchanged} existing records preserved. Approved amounts were not changed.`);preview=null;await window.GEStore?.hydrate?.(['financialBudgets','workPrograms','workActivities']);window.dispatchEvent(new Event('gx-data-hydrated'));}catch(e){status('Import not confirmed: '+e.message+' Recheck existing records and preview before retrying.');}finally{b.disabled=true}});
-})();
+$('gbwiCommit').addEventListener('click',async()=>{if(!preview||preview.conflicts.length||!staged.length)return;const b=$('gbwiCommit');b.disabled=true;status('Importing approved preview into Firestore…');try{const result=await api('COMMIT');status(`Import confirmed: ${result.newRecords} new records, ${result.unchanged} existing records preserved. Approved amounts were not changed.`);preview=null;try{await window.GEStore.refresh(['financialBudgets','workPrograms','workActivities'])}catch{status('Import confirmed. Reload the register to see the latest records.')}}catch(e){status('Import not confirmed: '+e.message+' Recheck existing records and preview before retrying.');}finally{b.disabled=true}});
+};

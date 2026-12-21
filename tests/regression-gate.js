@@ -27,3 +27,10 @@ if(!failed){const result=spawnSync(process.execPath,['tests/financial-operationa
 // Lounge Visitor & Budget Planning: source mapping, null semantics, formula and no-approval-write gates.
 if(!failed){const result=spawnSync(process.execPath,['tests/lounge-visitor-budget-integration-contract.js'],{cwd:root,stdio:'inherit',env:process.env});if(result.status!==0){failed++;process.exitCode=1;console.error('REGRESSION_GATE_FAIL lounge-visitor-budget-integration-contract.js');}}
 if(!failed){const result=spawnSync(process.execPath,['tests/gexp-budget-network-regression-contract.js'],{cwd:root,stdio:'inherit',env:process.env});if(result.status!==0){failed++;process.exitCode=1;console.error('REGRESSION_GATE_FAIL gexp-budget-network-regression-contract.js');}}
+
+// Verify the register-first finance and consolidated Network workflows alongside existing contracts.
+for(const name of ['budget-network-runtime-contract.js','budget-workbook-import-contract.js','budget-relationship-contract.js','network-calendar-regression-contract.js']){
+  if(failed)break;
+  const result=spawnSync(process.execPath,['tests/'+name],{cwd:root,stdio:'inherit',env:process.env});
+  if(result.status!==0){failed++;process.exitCode=1;console.error('REGRESSION_GATE_FAIL '+name);}
+}

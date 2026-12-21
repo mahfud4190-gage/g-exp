@@ -1,5 +1,5 @@
 /* Lounge Planning review inside existing G-Exp pages: no parallel master or approval path. */
-(function(){'use strict';const host=document.getElementById('gexpLoungePlanning');if(!host||!window.GELoungePlanningCore)return;
+window.GELoungeMount=function(){'use strict';const host=document.getElementById('gexpLoungePlanning');if(!host||!window.GELoungePlanningCore)return;if(host.dataset.mounted)return;host.dataset.mounted='1';
 const C=window.GELoungePlanningCore;const financePage=location.search.includes('page=budget-cost');let staged=[],fileName='',selected='',ready=false,known=[],existing=[],hash='';const selectedKeys=new Set();
 const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
 const money=(n,c)=>C.money(n,c),fmt=n=>n==null?'Not available':Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
@@ -65,4 +65,4 @@ $('glpClearSelection')?.addEventListener('click',()=>{selectedKeys.clear();rende
 $('glpClear').onclick=()=>{ready=false;fileName='';staged=[];selectedKeys.clear();$('glpFile').value='';$('glpDetails').hidden=true;render();report('Review cleared. No data deleted.')};
 $('glpStation').oninput=render;$('glpYear').oninput=render;
 $('glpConfirm')?.addEventListener('click',()=>confirm().catch(e=>report('Not saved: '+e.message)));
-})();
+};

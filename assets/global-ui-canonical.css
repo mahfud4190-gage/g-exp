@@ -231,6 +231,12 @@ html body .modal-card h2,html body .planning-modal h2,html body .lounge-add-moda
 html body .modal-card .section-subtitle{font-size:12px;line-height:1.45;font-weight:400;color:#8796a5;margin:0 0 16px}
 html body .modal-actions,html body .ge-id-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid #dbe4ee}
 
+/* Separate standalone field groups from their actions. Inline groups own their gap. */
+html body #cleanPageOutlet :is(#usageFile,#geFaviconControl input[type=file]) + button,
+html body #cleanPageOutlet .glp-review-form + #glpApplyReview{margin-top:16px}
+#cleanPageOutlet .actions:has(> :is(#mapTPS,#mapSC,#mapSS)){display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+#cleanPageOutlet .actions:has(> :is(#mapTPS,#mapSC,#mapSS))>select{flex:1 1 160px;min-width:0}
+
 /* Shared form/filter alignment. */
 html body #cleanPageOutlet .ge-form-row{display:flex;align-items:flex-end;gap:10px;flex-wrap:nowrap}
 html body #cleanPageOutlet .ge-form-row>label{min-width:0;flex:1}
@@ -633,6 +639,7 @@ html body .ge-nav-link.active,html body .sidebar a.active,html body [data-nav].a
 #cleanPageOutlet .p31.p3-user-page .panel{padding:20px;border:1px solid #d6e1eb;border-radius:12px;background:#fff;min-width:0}
 #cleanPageOutlet .p31.p3-user-page .panel h2{margin:0 0 14px}
 #cleanPageOutlet .p31.p3-user-page .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px}
+#cleanPageOutlet .p31.p3-user-page .panel .toolbar:has(#saveOpp){margin:16px 0 14px}
 #cleanPageOutlet .p31.p3-user-page .toolbar>*{height:var(--ui-control-h);min-height:var(--ui-control-h);margin:0}
 #cleanPageOutlet .p31.p3-user-page .table-wrap{max-height:420px;overflow:auto}
 

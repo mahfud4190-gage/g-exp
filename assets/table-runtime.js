@@ -177,7 +177,17 @@ function geStartTables(){
   setTimeout(geEnhanceAllTables,0);
   const pageObserver=new MutationObserver(records=>{
     const changed=new Set();
-    for(const {addedNodes,target} of records){
+    for(const {addedNodes,removedNodes,target} of records){
+      // A replaced table may leave its pager outside the wrapper.
+      for(const node of removedNodes||[]){
+        if(node.nodeType!==1)continue;
+        const removed=node.matches('table')?[node]:node.querySelectorAll('table');
+        for(const old of removed){
+          if(old.isConnected)continue;
+          GETableState.get(old)?.controls?.remove();
+          GETableState.delete(old);
+        }
+      }
       const table=target.nodeType===1?target.closest('table'):null;
       if(table)changed.add(table);
       for(const node of addedNodes){
