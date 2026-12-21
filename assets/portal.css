@@ -5984,3 +5984,21 @@ html body.portal-ready.portal-shell-ready .ge-session .ge-period-filter select[h
 .ge-network-management .ge-nc-create p{font-size:13px;color:var(--muted,#657385)}
 @media(max-width:1000px){.ge-network-management .ge-nc-filter{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.ge-network-management .ge-nc-content{padding:16px}.ge-network-management .ge-nc-filter{grid-template-columns:1fr}.ge-network-management .ge-nc-expanded{padding:12px}}
+
+/* Canonical Lounge Planning workbook review: inherits G-Exp fonts and page container. */
+.glp-page-block{width:100%;max-width:100%;margin:24px 0 0;font:inherit;color:inherit}
+.glp-workspace{padding:24px;min-width:0;font:inherit}
+.glp-workspace .ge-panel-head{margin-bottom:12px}
+.glp-workspace .ge-form-grid.glp-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:end}
+.glp-controls label{display:flex;flex-direction:column;gap:6px;min-width:0;font:inherit}
+.glp-controls input{width:100%;max-width:100%;box-sizing:border-box;min-height:42px;font:inherit}
+.glp-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.glp-workspace button,.glp-workspace select{font:inherit}
+.glp-summary{margin:16px 0 8px;font-weight:600}
+.glp-workspace .ge-table-wrap{width:100%;overflow-x:auto}
+.glp-table{width:100%;font:inherit}
+.glp-table th,.glp-table td{vertical-align:middle;padding:10px 12px;font:inherit}
+.glp-detail{margin-top:16px;padding:16px}
+.glp-footer{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:16px;flex-wrap:wrap}
+@media(max-width:1100px){.glp-workspace .ge-form-grid.glp-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.glp-workspace{padding:16px}.glp-workspace .ge-form-grid.glp-controls{grid-template-columns:minmax(0,1fr)}}

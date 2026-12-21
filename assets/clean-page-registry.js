@@ -5,3 +5,14 @@ window.GE_ROUTE_ALIASES={"service":"service-experience","standar":"standar","ini
 window.GE_PAGE_IDENTITY=Object.assign(window.GE_PAGE_IDENTITY||{}, {'service-provider':{title:'Service & Provider'},'lounge-list':{title:'Lounge/Tenant Planning'}});
 window.GE_INITIATIVE_INITIAL_TAB='journey-tab active data-journey=""';
 
+
+/* Lounge Planning source review — additive to existing Planning and Budget pages. */
+(function(){
+ const pageRegistry=window.GE_PAGE_REGISTRY||{};
+ for(const id of ['lounge-list','budget-cost']){
+  const p=pageRegistry[id];if(!p)continue;
+  p.html += '<section class="glp-page-block" id="gexpLoungePlanning"></section>';
+  p.scripts=p.scripts||[];
+  for(const src of ['assets/xlsx.full.min.js','assets/gexp-lounge-planning-core.js','assets/gexp-lounge-planning-ui.js']){if(!p.scripts.some(s=>s&&s.src===src))p.scripts.push({src});}
+ }
+})();
