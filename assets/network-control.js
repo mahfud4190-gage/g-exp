@@ -53,10 +53,11 @@ async function postUpdate(payload){
  const result=await response.json();if(!response.ok||!result.ok)throw Error(result.message||'Update rejected');return result;
 }
 const pending=new Map();
-let roster=new Map(),records=new Map(),byStation=new Map(),notice='',activeHost;
+let roster=new Map(),stationProfiles=new Map(),records=new Map(),byStation=new Map(),notice='',activeHost;
 const $=id=>document.getElementById(id);
 function buildIndex(){
  const data=window.GEStore.get();
+ stationProfiles=new Map(networkStations().map(x=>[sc(x.code),x]));
  roster=new Map(arr(data.airports).map(a=>[sc(a.code||a.iata||a.stationCode||a.airportCode),a]));
  byStation=new Map(networkCodes().map(code=>[code,{}]));records=new Map();
  for(const [category] of displayGroups){
@@ -149,14 +150,16 @@ function detailTable(category,code,editor){
 }
 function detailRows(code,editor){
  const drafts=[...pending.values()].filter(d=>d.create&&d.x.code===code).map(d=>`<tr><th>${code}</th><td>FRA</td><td>${esc(reference(d.x))}</td><td>${esc(d.x.record.title)}</td><td>${esc(periodText(d.x))}</td><td>${esc(d.error||'Pending review')}</td><td><button class="gx-link" data-undo="${esc(d.x.key)}">Undo</button></td></tr>`).join('');
+ const profile=stationProfiles.get(code)||{},airport=roster.get(code)||{};
+ const identity=[profile.name||airport.name,profile.airport||airport.airportName,airport.city,regionOf(code),profile.organization,profile.status,profile.locations!=null?profile.locations+' locations':'',profile.services!=null?profile.services+' services':''].filter(Boolean);
  const content=drafts+displayGroups.map(([category])=>detailTable(category,code,editor)).join('');
- return `<tr class="gx-group"><th colspan="7"><div class="gx-tools"><a href="app.html?page=station-360&amp;stationId=${code}">${code} · Station 360</a>${editor?`<button type="button" class="gx-link" data-create-fra="${code}">+ Add FRA</button>`:''}${content?'':'<span>No records in this period</span>'}</div></th></tr>${content}`;
+ return `<tr class="gx-group"><th colspan="7"><div class="gx-tools"><a href="app.html?page=station-360&amp;stationId=${encodeURIComponent(profile.stationId||code)}">${code} · Station 360</a>${identity.length?`<span class="gx-station-identity">${esc([...new Set(identity)].join(' · '))}</span>`: ''}${editor?`<button type="button" class="gx-link" data-create-fra="${code}">+ Add FRA</button>`:''}${content?'':'<span>No records in this period</span>'}</div></th></tr>${content}`;
 }
 const detailHead='<colgroup><col style="width:7%"><col style="width:15%"><col style="width:15%"><col style="width:23%"><col style="width:15%"><col style="width:13%"><col style="width:12%"></colgroup><thead><tr><th>BO</th><th>Category</th><th>Reference / Qty</th><th>Item / Service</th><th>Period / Due</th><th>Status</th><th>Options</th></tr></thead>';
 function render(){
  const host=$(hostId);if(!host||host!==activeHost||!permitted())return;
  const editor=isEditor(),overview=state.category==='overview',codes=selectedRows();
- const old=host.querySelector('.gx-sheet')?.scrollTop||0;
+ const old=host.classList.contains('gx-focus')?(host.querySelector('.gx-sheet')?.scrollTop||0):0;
  const all=[...byStation.keys()],regions=[...new Set(all.map(regionOf).filter(Boolean))].sort();
  const filters=`<div class="gx-tools gx-filter">
  <input id="geNcSearch" type="search" placeholder="Search BO, service or reference" aria-label="Search network" value="${esc(state.q)}">
@@ -257,9 +260,10 @@ async function save(){
    }catch(e){notice=d.x.code+' · '+e.message;render();return}
  }
  const dialog=document.createElement('dialog');dialog.className='ge-native-dialog gx-dialog';
- dialog.innerHTML='<header><h2>Review Network Changes</h2></header><div class="gx-body"><p>Includes edits outside the current filters.</p>'+preview.map(x=>'<p>'+esc(x)+'</p>').join('')+'<div class="gx-tools"><button class="ge-btn" data-back>Back</button><button class="ge-btn primary" data-confirm>Save Changes ('+batch.length+')</button></div></div>';
+ dialog.innerHTML='<div class="gx-dialog-head"><h2 id="gxNetworkReviewTitle">Review Network Changes</h2><button type="button" class="ge-btn compact gx-dialog-close" aria-label="Close dialog" title="Close" data-close>×</button></div><div class="gx-body"><p>Includes edits outside the current filters.</p>'+preview.map(x=>'<p>'+esc(x)+'</p>').join('')+'<div class="gx-tools"><button class="ge-btn" data-back>Back</button><button class="ge-btn primary" data-confirm>Save Changes ('+batch.length+')</button></div></div>';
  const host=activeHost;host.append(dialog);dialog.onclose=()=>dialog.remove();
- dialog.querySelector('[data-back]').onclick=()=>dialog.close();
+ dialog.setAttribute('aria-labelledby','gxNetworkReviewTitle');
+ dialog.querySelector('[data-close]').onclick=dialog.querySelector('[data-back]').onclick=()=>dialog.close();
  dialog.querySelector('[data-confirm]').onclick=async()=>{
    if(state.busy||!isEditor()||host!==activeHost)return;
    state.busy=true;dialog.close();host.inert=true;updateCount();
@@ -283,9 +287,10 @@ async function save(){
 function openFRA(code){
  const dialog=document.createElement('dialog');
  dialog.className='ge-native-dialog gx-dialog';
- dialog.innerHTML=`<header><h2>Draft FRA · ${code}</h2><button type="button" class="ge-btn compact">Close</button></header><form class="gx-body" id="geNcCreateFRA"><div class="ge-nc-edit-fields">
+ dialog.innerHTML=`<div class="gx-dialog-head"><h2 id="gxNetworkFRATitle">Draft FRA · ${code}</h2><button type="button" class="ge-btn compact gx-dialog-close" aria-label="Close dialog" title="Close">×</button></div><form class="gx-body" id="geNcCreateFRA"><div class="ge-nc-edit-fields">
  ${fieldInput('documentNumber','FRA Reference','')}${fieldInput('title','Title','')}${fieldInput('budgetYear','Fiscal Year',state.from)}${fieldInput('utilizationStartDate','Utilization From','')}${fieldInput('utilizationEndDate','Utilization End','')}${fieldInput('remarks','Notes','')}</div>
  <div class="gx-tools"><button class="ge-btn primary" type="submit">Add to Review</button><span role="status"></span></div></form>`;
+ dialog.setAttribute('aria-labelledby','gxNetworkFRATitle');
  activeHost.append(dialog);dialog.onclose=()=>dialog.remove();dialog.querySelector('button').onclick=()=>dialog.close();
  dialog.querySelector('form').onsubmit=e=>{
    e.preventDefault();if(!isEditor()||state.busy)return;
@@ -305,22 +310,22 @@ async function init(){
  if(!permitted()){host.remove();return}
  activeHost=host;pending.clear();notice='';host.dataset.mounted='1';
  Object.assign(state,{category:'overview',expandedStation:null,station:'all',region:'all',period:'all',q:'',editMode:false});
- const map=host.closest('[data-section="network"]')?.previousElementSibling;
- if(map?.matches('[data-section="map"]')&&new URLSearchParams(location.search).get('focus')!=='map')map.before(host);
+ const legacy=$('gxLegacyNetwork');
  host.innerHTML='<p>Loading network data…</p>';
  try{
    await window.GEStore.hydrate([...keys,'airports']);
    if(!host.isConnected||host!==activeHost)return;
    buildIndex();render();
+   if(legacy)legacy.hidden=true;
    window.geNetworkListeners?.abort();
    const listeners=window.geNetworkListeners=new AbortController();
    const onRefresh=e=>{
      if(!host.isConnected||host!==activeHost){listeners.abort();return}
-     if(state.busy)return;
+     if(state.busy||host.querySelector('dialog.gx-dialog[open]'))return;
      if((e.detail?.collections||[]).some(k=>k==='airports'||keys.includes(k))){buildIndex();render()}
    };
    for(const name of ['gx-data-hydrated','gx-data-background-refresh'])window.addEventListener(name,onRefresh,{signal:listeners.signal});
- }catch(error){host.innerHTML='<p role="alert">Network data could not be loaded. '+esc(error.message)+'</p>'}
+ }catch(error){if(legacy)legacy.hidden=false;host.innerHTML='<p role="alert">Network data could not be loaded. '+esc(error.message)+'</p>'}
 }
 window.GENetworkControl={init,domains,stationCodes:stations,periodMatch};
 })();

@@ -132,7 +132,7 @@ function renderRegister(){
 async function submit(button,save){
  if(!writable||button.disabled)return;
  const dialog=button.closest('dialog'),msg=dialog.querySelector('.gx-message');
- button.disabled=true;msg.textContent='Saving…';dialog.querySelector('[data-dismiss]').disabled=true;
+ button.disabled=true;msg.textContent='Saving…';dialog.querySelectorAll('[data-dismiss]').forEach(b=>b.disabled=true);
  dialog.oncancel=e=>e.preventDefault();
  try{
    const saved=await save();
@@ -142,7 +142,7 @@ async function submit(button,save){
    status('Saved successfully.');
    try{refresh()}catch{status('Saved. Reload the register to see updated values.')}
  }catch(e){msg.textContent='Save failed. '+e.message}
- finally{button.disabled=false;dialog.querySelector('[data-dismiss]').disabled=false;dialog.oncancel=null}
+ finally{button.disabled=false;dialog.querySelectorAll('[data-dismiss]').forEach(b=>b.disabled=false);dialog.oncancel=null}
 }
 function saveBudget(){const raw=value('bPlanningRef'),split=raw.indexOf(':');const planningCollection=split>=0?raw.slice(0,split):'',planningRecordId=split>=0?raw.slice(split+1):'';const rate=amount('bRate'),visitors=amount('bVisitors'),annualEscalationPercent=amount('bEscalation');
  if(annualEscalationPercent!==null&&(annualEscalationPercent< -100||annualEscalationPercent>100))throw Error('Escalation must be between -100% and 100%.');

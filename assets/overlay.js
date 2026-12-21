@@ -29,7 +29,7 @@
     focusMemory.delete(el);syncScrollLock();
   }
   function promote(el){
-    if(!el||el.nodeType!==1)return;
+    if(!el||el.nodeType!==1||el.matches('dialog.gx-dialog'))return;
     if(el.parentElement!==document.body){if(window.geMovePortalOverlay)window.geMovePortalOverlay(el);else document.body.appendChild(el);}
     if(!el.classList.contains('ge-viewport-overlay'))el.classList.add('ge-viewport-overlay');
     const card=cardOf(el);
