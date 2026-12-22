@@ -145,11 +145,102 @@ function geBindTableHead(table,state){
     th.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();geTableSort(table,col,th)}});
   });
 }
+  const geTableRoute = () => {const f=(location.pathname.split('/').pop()||'index.html').toLowerCase();if(f==='app.html'){const r=String(new URLSearchParams(location.search).get('page')||'index').toLowerCase();const a=(window.GE_ROUTE_ALIASES||{})[r]||r;return a.split('?')[0]+'.html'}return f};
+  const TABLE_ROUTES = new Set([
+    'service-planning.html','lounge-list.html','branch-office-planning.html','gaso-planning.html','planning-documents.html',
+    'admin.html','customer-experience.html','readiness.html','budget-cost.html','station-material.html','airport-systems.html',
+    'bo-space.html','lounge-procurement.html','lounge-visitor.html','lounge-flights.html','lounge-purchase.html','data.html',
+    'network-stations.html','agreement-service.html','initiative-traceability.html','initiative-conversion.html','improvement-intake.html',
+    'calendar.html','touchpoint.html','service-capability.html','service-locations.html','master-data.html','audit-log.html'
+  ]);
+
+  const STATUS = {
+    positive: new Set(['covered','valid','completed','available','active','on track','compliant','verified','published','ready','achieved','feasible','effective','paid','current','on time','exceed','meet','supports','departed','ok','meet','exceed']),
+    warning: new Set(['follow-up','attention','partial','expiring soon','pending','pending verification','review','at risk','below','gap identified','not updated','under review','hold','on hold','upcoming','scheduled','delayed','partially achieved','review','below','partial / review']),
+    critical: new Set(['expired','critical','overdue','not available','failed','fail','not compliant','not achieved','invalid','rejected','cancelled','not feasible','unable to verify','warn','tidak terdapat dokumen legalitas yang valid','terminated']),
+    process: new Set(['in progress','on progress','submitted','processing','draft','proposed','planning','implementation','training','inspection','open','in_progress','processing','on progress']),
+    neutral: new Set(['unknown','n/a','na','not configured','not assessed','not applicable','unavailable','no data','archived','superseded','legacy imported','not started','inactive','future'])
+  };
+
+  function semanticStatus(value){
+    const v=String(value??'').trim().toLowerCase();
+    for(const [kind,set] of Object.entries(STATUS)) if(set.has(v)) return kind;
+    if(v==='resolved') return 'positive';
+    return null;
+  }
+
+  function decorateStatusElement(el){
+    if(!el || el.dataset.gxStatusDecorated==='1') return;
+    const kind=semanticStatus(el.textContent);
+    if(!kind) return;
+    el.dataset.gxStatusDecorated='1';
+    el.classList.add('gx-status-badge','gx-status-'+kind);
+    el.setAttribute('data-status-semantic',kind);
+  }
+
+  function decorateStatusCells(table){
+    const heads=[...(table.tHead?.rows?.[0]?.cells||[])].map(x=>String(x.textContent||'').trim().toLowerCase());
+    [...table.tBodies].forEach(tb=>[...tb.rows].forEach(row=>Array.from(row.cells).forEach((cell,i)=>{
+      const h=heads[i]||'';
+      if(/status|state|result|availability|publication|workflow|condition|severity|decision|pencapaian/i.test(h)){
+        if(cell.children.length===1 && cell.firstElementChild.matches?.('span,.pill,.planning-status,[class*="status"]')) decorateStatusElement(cell.firstElementChild);
+        else {
+          const kind=semanticStatus(cell.textContent);
+          if(kind&&!cell.querySelector('button,a,input,select,textarea,form')){
+            const text=cell.textContent.trim();
+            cell.textContent='';
+            const span=document.createElement('span');
+            span.className='gx-status-badge gx-status-'+kind;
+            span.dataset.statusSemantic=kind;
+            span.textContent=text;
+            cell.appendChild(span);
+          }
+        }
+      }
+    })));
+  }
+
+  function classifyTable(table){
+    if(!TABLE_ROUTES.has(geTableRoute())||table.hasAttribute('data-table-manual')) return;
+    table.dataset.gxTableStandard='1';
+    table.classList.add('gx-table-standard');
+    const heads=[...(table.tHead?.rows?.[0]?.cells||[])];
+    heads.forEach((th,i)=>{
+      const h=String(th.textContent||'').trim().toLowerCase();
+      const cells=[...(table.tBodies?.[0]?.rows||[])].map(r=>r.cells[i]).filter(Boolean);
+      let type='text';
+      if(/action|kelola|manage|update|hapus|decision|trace|link/i.test(h)) type='action';
+      else if(/status|state|result|availability|publication|workflow|condition|severity/i.test(h)) type='status';
+      else if(/document|dokumen|lampiran|reference|referensi|file/i.test(h)) type='document';
+      else if(/date|tanggal|waktu|mulai|berakhir|period|due|deadline|tahun/i.test(h)) type='date';
+      else if(/price|harga|amount|cost|budget|nilai|currency/i.test(h)) type='currency';
+      else if(/no\.?$|count|total|score|value|jumlah|gap|size|capacity/i.test(h)) type='number';
+      th.classList.add('gx-col-'+type);
+      if(type==='action') th.setAttribute('aria-label',(th.textContent.trim()||'Action')+' — kolom tindakan');
+      cells.forEach(cell=>{
+        cell.classList.add('gx-cell-'+type);
+        if(type==='document' || cell.textContent.trim().length>55){
+          const full=cell.textContent.trim();
+          if(full) cell.title=full;
+          cell.classList.add('gx-cell-long');
+        }
+      });
+    });
+    decorateStatusCells(table);
+  }
+
+
+
+
+if(typeof window!=="undefined"){window.GX_SEMANTIC_STATUS_V34=semanticStatus;
+window.GEStatusBadge={decorate:decorateStatusElement};}
+
 function geEnhanceTable(table){
   if(!table.tHead||!table.tBodies.length)return;
   const tbody=table.tBodies[0];
   const manual=table.hasAttribute('data-table-manual');
   if(manual){geTableActionCells(table,[...tbody.rows]);return}
+  classifyTable(table);
   const existing=GETableState.get(table);
   if(existing){
     geBindTableHead(table,existing);

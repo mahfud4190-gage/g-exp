@@ -15,6 +15,9 @@
   --ui-compact-h:34px;
   --ui-radius:10px;
   --ui-button-font:13px;
+  --ui-label-font:14px;
+  --ui-field-font:13px;
+  --ui-form-gap:16px;
   --ui-button-weight:600;
   --ui-shadow:0 14px 28px rgba(6,43,89,.14);
   --ui-focus:0 0 0 2px rgba(8,43,89,.12);
@@ -32,7 +35,7 @@ html body #cleanPageOutlet,html body #cleanPageOutlet button,html body #cleanPag
 html body #cleanPageOutlet label,
 html body .modal-card label,
 html body .planning-modal label,
-html body .lounge-add-modal label{font-size:12px;font-weight:600;color:#536b7b;line-height:1.35}
+html body .lounge-add-modal label{font-size:var(--ui-label-font);font-weight:600;color:#536b7b;line-height:1.35}
 html body #cleanPageOutlet input:not([type="checkbox"]):not([type="radio"]),
 html body #cleanPageOutlet select,
 html body #cleanPageOutlet textarea,
@@ -47,7 +50,7 @@ html body .lounge-add-modal select,
 html body .ge-checklist-share-dialog :is(input,select),
 html body .lounge-add-modal textarea{
   box-sizing:border-box;width:100%;min-height:var(--ui-control-h);height:var(--ui-control-h);margin-top:0;padding:0 12px;
-  border:1px solid var(--ui-border);border-radius:var(--ui-radius);background:#fff;color:var(--ui-text);text-align:left;outline:0;box-shadow:none;
+  border:1px solid var(--ui-border);border-radius:var(--ui-radius);background:#fff;color:var(--ui-text);text-align:left;outline:0;box-shadow:none;font-family:inherit;font-size:var(--ui-field-font);font-weight:400;line-height:1.4;
 }
 html body #cleanPageOutlet textarea,
 html body .modal-card textarea,
@@ -60,7 +63,7 @@ html body .modal-card textarea::placeholder,
 html body .planning-modal input::placeholder,
 html body .planning-modal textarea::placeholder,
 html body .lounge-add-modal input::placeholder,
-html body .lounge-add-modal textarea::placeholder{color:#91a2b5;opacity:1;}
+html body .lounge-add-modal textarea::placeholder{color:#91a2b5;opacity:1;font-size:var(--ui-field-font);font-weight:400;}
 html body #cleanPageOutlet input:not([type="checkbox"]):not([type="radio"]):focus,
 html body #cleanPageOutlet select:focus,
 html body #cleanPageOutlet textarea:focus,
@@ -99,11 +102,11 @@ html body #cleanPageOutlet select:has(option:checked[value=""]) option{color:var
 /* Buttons: one geometry and one readable hover/focus language. */
 html body .btn,html body button.btn,html body a.btn,html body input.btn,
 html body .ge-btn,html body button.ge-btn,html body a.ge-btn{
-  box-sizing:border-box;min-height:var(--ui-control-h);height:var(--ui-control-h);padding:0 14px;
+  box-sizing:border-box;min-height:var(--ui-control-h);height:var(--ui-control-h);padding:0 16px;
   display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--ui-navy);border-radius:var(--ui-radius);
   background:#fff;color:var(--ui-navy);font-family:inherit;font-size:var(--ui-button-font);font-weight:var(--ui-button-weight);
-  line-height:1.15;letter-spacing:0;text-decoration:none;white-space:nowrap;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;box-shadow:none;transform:none;
-  appearance:none;-webkit-appearance:none;cursor:pointer;
+  line-height:1.2;letter-spacing:0;text-decoration:none;white-space:nowrap;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;box-shadow:none;transform:none;
+  appearance:none;-webkit-appearance:none;cursor:pointer;transition:background-color .15s ease,border-color .15s ease,color .15s ease;
 }
 html body .btn:not(.primary):not(.danger):not(.btn-danger),
 html body .ge-btn:not(.primary):not(.danger){background:#fff;color:var(--ui-navy);border-color:var(--ui-navy)}
@@ -119,10 +122,10 @@ html body .btn.danger:hover,html body .btn.btn-danger:hover,html body .ge-btn.da
 html body .btn:disabled,html body .ge-btn:disabled,
 html body .btn[aria-disabled="true"],html body .ge-btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed;transform:none}
 html body .btn:focus-visible,html body .ge-btn:focus-visible{outline:2px solid rgba(8,43,89,.22);outline-offset:2px}
-/* Production shell used smaller legacy button typography. Override its geometry here, once. */
-html body.portal-ready.portal-shell-ready .ge-btn:not(:where(.compact,.ge-table-action-cell *)){height:var(--ui-control-h);min-height:var(--ui-control-h);font-family:inherit;font-size:var(--ui-button-font);font-weight:var(--ui-button-weight);line-height:1.2}
 
-html body :is(.btn.compact,.ge-btn.compact,.row-actions .btn,.row-actions .ge-btn,td .btn,td .ge-btn):not(:where(.ge-table-action-cell *)){min-height:var(--ui-compact-h);height:var(--ui-compact-h);padding:0 11px;font-size:12.5px;font-weight:500;border-radius:7px}
+
+
+html body :is(.btn.compact,.ge-btn.compact,.compact-btn,.row-actions .btn,.row-actions .ge-btn,td .btn,td .ge-btn):not(:where(.ge-table-action-cell *)){min-height:var(--ui-compact-h);height:var(--ui-compact-h);padding:0 11px;font-size:12.5px;font-weight:500;border-radius:7px}
 
 /* Table actions keep their labels at intrinsic width. */
 .ge-table-action-scroll {
@@ -241,7 +244,10 @@ html body #cleanPageOutlet .glp-review-form + #glpApplyReview{margin-top:16px}
 html body #cleanPageOutlet .ge-form-row{display:flex;align-items:flex-end;gap:10px;flex-wrap:nowrap}
 html body #cleanPageOutlet .ge-form-row>label{min-width:0;flex:1}
 html body #cleanPageOutlet .ge-form-row>.ge-btn{flex:0 0 auto}
-html body #cleanPageOutlet .ge-form-grid>label{min-width:0}
+html body #cleanPageOutlet .ge-form-grid>label{min-width:0;display:grid;align-content:start;gap:6px}
+html body #cleanPageOutlet .ge-form-grid{gap:var(--ui-form-gap)}
+html body #cleanPageOutlet .ge-form-action{display:flex;justify-content:flex-end;gap:12px;margin-top:var(--ui-form-gap)}
+html body #cleanPageOutlet .ge-form-grid+button{margin-top:var(--ui-form-gap)}
 html body #cleanPageOutlet .ge-network-toolbar{display:grid;align-items:end;grid-template-columns:minmax(0,2fr) repeat(2,minmax(180px,1fr));gap:10px}
 html body #cleanPageOutlet .ge-network-toolbar>label{display:grid;grid-template-rows:auto var(--ui-control-h);min-width:0;gap:5px}
 html body #cleanPageOutlet .ge-submission-toolbar{display:grid;grid-template-columns:repeat(5,minmax(130px,1fr)) auto;gap:10px;align-items:center}
@@ -326,8 +332,8 @@ html body.portal-app.portal-shell .ge-user-pop #geMenuNotifications[hidden]{disp
 
 /* Shared modal contract: overlays are promoted to direct body children by portal-ui-runtime. */
 html body>.ge-portal-overlay{position:fixed;inset:0;z-index:2147482000;margin:0;padding:24px;background:rgba(6,24,51,.62);backdrop-filter:blur(2px);align-items:center;justify-content:center;overflow:auto;box-sizing:border-box}
-html body>.ge-portal-overlay:not(.show):not([open]){display:none}
-html body>.ge-portal-overlay.show,html body>.ge-portal-overlay[open]{display:flex}
+html body>.ge-portal-overlay:not(.show):not(.open):not([open]){display:none}
+html body>.ge-portal-overlay.show,html body>.ge-portal-overlay.open,html body>.ge-portal-overlay[open]{display:flex}
 html body>.initiative-dialog .initiative-dialog-card{position:relative;width:min(900px,100%);max-height:calc(100dvh - 48px);margin:auto;padding:24px 28px;background:#fff;border:1px solid #d7e1ec;border-radius:14px;box-shadow:0 26px 76px rgba(2,17,42,.34);overflow:auto;box-sizing:border-box;color:var(--ui-text)}
 html body>.initiative-dialog .initiative-dialog-card>.modal-x{position:absolute;right:20px;top:20px;width:40px;height:40px;min-height:40px;padding:0;border:1px solid var(--ui-navy);border-radius:9px;background:#fff;color:var(--ui-navy);font:600 20px/1 inherit;cursor:pointer}
 html body>.initiative-dialog .initiative-dialog-card>h2{margin:0 52px 4px 0;font-size:22px;line-height:1.25;color:var(--ui-text)}
@@ -347,7 +353,7 @@ html body>.initiative-dialog .ge-picker-pop{z-index:2147482500}
 .ge-confirm-card h2{margin:0 0 6px;font-size:20px;color:var(--ui-text)}
 .ge-confirm-card p{margin:0;font-size:13px;line-height:1.5;color:#657b91}
 .ge-confirm-card footer{display:flex;justify-content:flex-end;gap:8px;padding:14px 24px 18px}
-.ge-confirm-x{width:38px;height:38px;min-width:38px;border:1px solid var(--ui-navy);border-radius:9px;background:#fff;color:var(--ui-navy);font:600 19px/1 inherit;cursor:pointer}
+.ge-confirm-x{min-width:38px;border:1px solid var(--ui-navy);font:600 19px/1 inherit;cursor:pointer}
 
 /* Network map: the top chip row is the only region selector. */
 #cleanPageOutlet .map-region-cards,#cleanPageOutlet .map-region-cards-v216{display:none}
@@ -562,14 +568,14 @@ html body .timeline-card-head-v224>div:last-child{display:flex;align-items:cente
 
 /* Canonical shell interaction and density */
 html body #cleanPageOutlet select,html body #cleanPageOutlet option,html body #cleanPageOutlet .ge-searchable-trigger,html body #cleanPageOutlet .search-filter-input{text-align:left;text-align-last:left}
-html body #cleanPageOutlet label:has(input[type=checkbox]),html body #cleanPageOutlet label:has(input[type=radio]){text-align:left;justify-content:flex-start}
+
 html body.portal-ready.portal-shell-ready .ge-nav-link.active,html body.portal-ready.portal-shell-ready .ge-nav-link[aria-current=page]{opacity:1;visibility:visible;background:#e8f1fa;color:#082b59;box-shadow:inset 3px 0 0 #0b4d8a;font-weight:700}
 html body.portal-ready.portal-shell-ready .ge-nav-link.active *,html body.portal-ready.portal-shell-ready .ge-nav-link[aria-current=page] *{color:inherit;opacity:1}
-html body #cleanPageOutlet .ge-page-actions .ge-btn,html body #cleanPageOutlet .bulk-action-group .ge-btn,html body #cleanPageOutlet .lounge-directory-actions .ge-btn,html body #cleanPageOutlet .planning-directory-actions .ge-btn{height:var(--ui-control-h);min-height:var(--ui-control-h)}
+
 
 /* Canonical interface refinements — shared page, controls, maps and planning cards. */
 html body #cleanPageOutlet :is(.ge-btn,button,select,input:not([type=checkbox]):not([type=radio])):not(:where(.ge-table-action-cell *)){max-width:100%;box-sizing:border-box}
-html body #cleanPageOutlet .ge-btn:not(:where(.compact,.ge-table-action-cell *)){min-height:var(--ui-control-h);height:var(--ui-control-h);padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1;font-family:inherit;font-weight:600}
+
 html body #cleanPageOutlet select,html body #cleanPageOutlet input,html body #cleanPageOutlet textarea{text-align:left;text-align-last:left}
 html body #cleanPageOutlet label:has(input[type=checkbox]),html body #cleanPageOutlet label:has(input[type=radio]){justify-content:flex-start;text-align:left}
 html body .ge-nav-link.active,html body .sidebar a.active,html body [data-nav].active{opacity:1;visibility:visible;background:#e8f1fa;color:#082b59;box-shadow:inset 3px 0 0 #0b4d8a;font-weight:700}
@@ -598,7 +604,7 @@ html body .ge-nav-link.active,html body .sidebar a.active,html body [data-nav].a
 #cleanPageOutlet .planning-filter-grid>* ,#cleanPageOutlet #loungeFilterGridR4>* ,#cleanPageOutlet .lounge-filter-grid-ref>*{height:var(--ui-control-h);min-height:var(--ui-control-h);margin:0}
 #cleanPageOutlet .planning-domain-grid-view{grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px}
 #cleanPageOutlet .planning-record-card{display:grid;grid-template-columns:minmax(68px,18%) minmax(0,1fr);gap:18px;align-items:start;min-height:0;padding:20px;border-radius:16px}
-#cleanPageOutlet .planning-record-station{width:100%;max-width:none;aspect-ratio:1;border-radius:15px;font-size:20px}
+#cleanPageOutlet .planning-record-station{max-width:none;aspect-ratio:1;}
 #cleanPageOutlet .planning-record-body{min-width:0;display:flex;flex-direction:column;gap:8px}
 #cleanPageOutlet .planning-record-body h3{margin:0;font-size:18px;line-height:1.25;overflow-wrap:anywhere}
 #cleanPageOutlet .planning-record-body dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin:2px 0 8px}

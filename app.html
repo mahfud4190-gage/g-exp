@@ -2,7 +2,7 @@
 <style>html,body{background:#f4f7fb}#cleanPageOutlet{overflow-anchor:none}.clean-page-loading{display:none}</style>
 <link rel="stylesheet" href="assets/portal.css"><link rel="stylesheet" href="assets/clean-shell.css"><link rel="stylesheet" href="assets/global-ui-canonical.css">
 <script>try{document.documentElement.classList.add('ge-portal-density');if((localStorage.getItem('GE_SIDEBAR_COLLAPSED') ?? localStorage.getItem('GE_V257_SIDEBAR_COLLAPSED'))==='1')document.documentElement.classList.add('ge-precollapsed')}catch(e){}</script><script src="assets/portal-shell.js"></script><script src="assets/firebase-config.js"></script><script src="assets/firebase-client.js"></script><script src="assets/auth.js"></script><script src="assets/clean-page-registry.js"></script></head><body id="top" class="e1-page"><header class="top"></header><div class="shell"><aside class="side"></aside><main class="main" id="cleanPageOutlet"><div class="clean-page-loading" aria-hidden="true"></div></main></div><footer class="footer"><b>GROUND EXPERIENCE — GARUDA INDONESIA</b><br>Portal Service Experience</footer><button aria-label="Kembali ke atas" class="back-to-top" id="backToTop">↑</button>
-<script src="assets/edition1-overlay-manager.js"></script><script src="assets/clean-route-adapter.js"></script><script src="assets/table-runtime.js"></script><script src="assets/portal-ui-runtime.js"></script><script src="assets/cache-runtime.js"></script><script>
+<script src="assets/clean-route-adapter.js"></script><script src="assets/table-runtime.js"></script><script src="assets/portal-ui-runtime.js"></script><script src="assets/cache-runtime.js"></script><script>
 (function(){
  const outlet=document.getElementById('cleanPageOutlet');
  let routeSequence=0;
@@ -48,7 +48,7 @@
    if(route==='attention-settings'&&!window.gxHasPermission?.('attention-settings'))throw new Error('Akses tidak tersedia.');
    if(['portal-management','audit-log'].includes(route)&&window.gxGetSession?.()?.role!=='Super Admin')throw new Error('Akses khusus Super Admin.');
    const def=window.GE_PAGE_REGISTRY?.[route];if(!def)throw new Error('Page tidak ditemukan: '+route);
-   document.title=def.title+' — Ground Experience Portal';outlet.innerHTML=def.html;
+   document.title=def.title+' — Ground Experience Portal';window.GEOverlayV30?.disposePage?.();outlet.innerHTML=def.html;
    if(route==='admin'&&window.gxGetSession?.()?.role!=='Super Admin'){outlet.querySelectorAll('.admin-section-tab').forEach(b=>{if(/Activity Log|Portal Management/.test(b.textContent))b.remove()});outlet.querySelector('#adminSectionAudit')?.remove();outlet.querySelector('#adminSectionPortal')?.remove();}
    for(const href of def.styles||[])ensureStyle(href);
    // Keep the canonical stylesheet mounted and in stable cascade order between routes.
@@ -68,7 +68,7 @@
    if(!initial&&!params.get('focus'))window.scrollTo({top:0,left:0,behavior:'auto'});
    if(route==='airport-experience'&&params.get('focus')==='map')setTimeout(()=>outlet.querySelector('#interactiveMap')?.scrollIntoView({block:'start'}),60);
 
-  }catch(err){console.error('[Portal route]',err);if(isCurrent()){const message=stage+' gagal dimuat. '+String(err.message||err);outlet.innerHTML='<div class="clean-page-error"><b>Runtime halaman gagal dimuat.</b><p data-route-error></p><button type="button" data-route-retry>Coba lagi</button></div>';outlet.querySelector('[data-route-error]').textContent=message;outlet.querySelector('[data-route-retry]').onclick=()=>renderRoute(location.href,{historyMode:'none'});}}
+  }catch(err){console.error('[Portal route]',err);if(isCurrent()){window.GEOverlayV30?.disposePage?.();const message=stage+' gagal dimuat. '+String(err.message||err);outlet.innerHTML='<div class="clean-page-error"><b>Runtime halaman gagal dimuat.</b><p data-route-error></p><button type="button" data-route-retry>Coba lagi</button></div>';outlet.querySelector('[data-route-error]').textContent=message;outlet.querySelector('[data-route-retry]').onclick=()=>renderRoute(location.href,{historyMode:'none'});}}
   finally{if(isCurrent()){outlet.removeAttribute('aria-busy');requestAnimationFrame(()=>{if(isCurrent())outlet.style.minHeight='';});}}
  }
  window.gePortalNavigate=(target)=>renderRoute(window.p40CleanRoute?window.p40CleanRoute(target):target,{historyMode:'push'});

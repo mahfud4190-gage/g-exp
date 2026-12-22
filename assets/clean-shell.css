@@ -60,8 +60,8 @@ html body.portal-ready.portal-shell-ready .p26-account-modal #p26UserForm{overfl
 html body.portal-ready.portal-shell-ready .p26-modal-actions{display:flex;flex:0 0 auto;justify-content:flex-end;align-items:center;gap:10px;margin-top:12px;padding:14px 0 0;background:#fff}
 html body.portal-ready.portal-shell-ready .p26-modal-actions .ge-btn{width:auto;min-width:118px;height:40px;min-height:40px;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px}
 html body.portal-ready.portal-shell-ready .p26-account-modal .modal-x{position:absolute;top:16px;right:16px;float:none;margin:0;width:36px;height:36px;display:grid;place-items:center;border-radius:8px}
-html body.portal-ready.portal-shell-ready input,html body.portal-ready.portal-shell-ready select,html body.portal-ready.portal-shell-ready .ge-btn{box-sizing:border-box}
-html body.portal-ready.portal-shell-ready input:not([type=checkbox]):not([type=radio]),html body.portal-ready.portal-shell-ready select{min-height:40px}
+html body.portal-ready.portal-shell-ready input,html body.portal-ready.portal-shell-ready select{box-sizing:border-box}
+
 html body.portal-ready.portal-shell-ready .ge-planning-tabs a.active,html body.portal-ready.portal-shell-ready [role=tab].active,html body.portal-ready.portal-shell-ready .admin-section-tab.active{background:#062b63;color:#fff;border-color:#062b63}
 .clean-page-loading{position:fixed;top:calc(var(--p19-header,72px) + 12px);left:50%;transform:translateX(-50%);z-index:64999;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);padding:10px 16px;border:1px solid #c7d9e9;border-radius:8px;background:#fff;color:#0b315d;font-size:13px;font-weight:650;box-shadow:0 4px 16px #062b6320;pointer-events:none}
 .clean-page-loading[hidden]{display:none}
