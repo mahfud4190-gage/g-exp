@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const financial=fs.readFileSync('assets/gexp-financial-ui.js','utf8');
+const network=fs.readFileSync('assets/network-control.js','utf8');
+const lounge=fs.readFileSync('assets/gexp-lounge-planning-ui.js','utf8');
+assert(financial.includes('data-table-manual="true"'),'Budget register should not receive automatic pager');
+assert(financial.includes("if(!register.querySelector(\'#geBudgetRegisterTable\'))"),'Budget register must retain table identity on refresh');
+assert(financial.includes("register.querySelector('#geBudgetRegisterTable tbody').innerHTML"),'Budget rows must replace tbody, not entire table');
+assert(financial.includes('geBudgetBulkDraft')&&financial.includes("GEBudgetCost.save('budgets'"),'Multi-station draft authoring must use canonical save');
+assert(financial.includes('Duplicate')||financial.includes('duplicate'),'Batch must detect potential duplicates');
+assert(network.includes("[...keys,'airports']"),'Network should hydrate canonical airport roster');
+assert(network.includes('master.length?master:network'),'Network should not invent BOs from data category records');
+assert(lounge.includes('glpSelectEligible')&&lounge.includes('glpClearSelection'),'Lounge batch selection controls missing');
+console.log('GEXP_BUDGET_NETWORK_REGRESSION_CONTRACT_PASS');

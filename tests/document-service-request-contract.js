@@ -1,0 +1,26 @@
+'use strict';
+const assert=require('node:assert/strict');const fs=require('node:fs'),vm=require('node:vm');
+const S=require('../netlify/functions/ge-document-storage');
+const docs=new Map(),users=new Map([['owner',{status:'Active',role:'Branch Office',accessLevel:'Editor',airports:['CGK'],scopeType:'STATION'}],['other',{status:'Active',role:'Branch Office',accessLevel:'Viewer',airports:['DPS'],scopeType:'STATION'}],['same',{status:'Active',role:'Branch Office',accessLevel:'Viewer',airports:['CGK'],scopeType:'STATION'}],['admin',{status:'Active',role:'Super Admin',accessLevel:'Admin',scopeType:'ALL'}]]);
+const ref=(col,id)=>({get:async()=>({exists:(col==='users'?users:docs).has(id),data:()=> (col==='users'?users:docs).get(id)}),create:async value=>{if(docs.has(id))throw Object.assign(new Error('exists'),{code:6});docs.set(id,{...value})},update:async value=>{docs.set(id,{...docs.get(id),...value})}});
+const db={collection:col=>({doc:id=>ref(col,id),add:async()=>({id:'audit'})})};
+const F={bearer:e=>e.headers.authorization.replace('Bearer ',''),firebase:()=>({auth:{verifyIdToken:async token=>({uid:token})},db}),bad:(statusCode,code,message)=>({statusCode,body:JSON.stringify({code,message})}),ok:body=>({statusCode:200,body:JSON.stringify(body)})};
+const mock={...S,inspectLegacy:async()=>{throw S.fail(404,'FILE_NOT_FOUND','Not found')},uploadFirebase:async(_b,key)=>({storageProvider:'firebase',storageKey:key}),readFirebase:async()=>Buffer.from('sample file')};
+const script=fs.readFileSync(require('node:path').join(__dirname,'../netlify/functions/edition1-file.js'),'utf8');
+const exported={};vm.runInNewContext(script,{require:name=>name==='./_firebase'?F:name==='./ge-document-storage'?mock:require(name),exports:exported,process,Buffer,console,URLSearchParams});
+const call=(uid,method,key,body)=>exported.handler({headers:{authorization:'Bearer '+uid},httpMethod:method,queryStringParameters:{key},body:body?JSON.stringify(body):undefined});
+(async()=>{
+ const key='monitoring/CGK/sample.pdf';let result=await call('owner','POST',key,{base64:Buffer.from('sample file').toString('base64'),contentType:'application/pdf',originalName:'example.pdf'});
+ assert.equal(result.statusCode,200);assert.equal(docs.get(S.fileDocId(key)).stationCode,'CGK');
+ result=await call('owner','POST',key,{base64:Buffer.from('sample file').toString('base64'),contentType:'application/pdf',originalName:'example.pdf'});assert.equal(result.statusCode,409);
+ result=await call('other','GET',key);assert.equal(result.statusCode,403);
+ result=await call('same','GET',key);assert.equal(result.statusCode,200);
+ result=await call('other','DELETE',key);assert.equal(result.statusCode,403);
+ result=await call('admin','PATCH',key,{allowedUserIds:['other']});assert.equal(result.statusCode,200);
+ result=await call('other','GET',key);assert.equal(result.statusCode,200);
+ result=await call('other','PATCH',key,{allowedUserIds:[]});assert.equal(result.statusCode,403);
+ result=await call('owner','DELETE',key);assert.equal(result.statusCode,200);
+ result=await call('owner','GET',key);assert.equal(result.statusCode,404);
+ const key2='planning_doc_001';result=await call('owner','POST',key2,{base64:Buffer.from('file').toString('base64'),contentType:'text/html',originalName:'malicious.html'});assert.equal(result.statusCode,415);
+ console.log('Document request permissions: PASS');
+})().catch(e=>{console.error(e);process.exitCode=1});

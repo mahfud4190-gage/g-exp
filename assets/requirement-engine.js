@@ -19,5 +19,26 @@
     const canScore=!issues.length&&denominator>0;
     return {rows:mapped,counts:count,issues:[...new Set(issues)],numerator,denominator,percent:canScore?Math.round(numerator/denominator*100):null};
   }
-  root.GERequirementEngine={alignmentSummary,evaluate};
+  // A verified station/category catalogue is required before displaying a ratio.
+  function evaluateControl(requirements,profile,station,category,sourceRows){
+    const active=rows(requirements).filter(r=>r.controlCategoryId===category&&r.status==='Active');
+    const scope=profile?.controlApplicability?.[category];
+    const evidence=rows(sourceRows);
+    if(!scope||scope.validated!==true||!Array.isArray(scope.requirementIds))
+      return {state:evidence.length||active.length?'Need Validation':'No Data',completed:null,required:null};
+    if(scope.period&&scope.period!=='all')return {state:'Need Validation',completed:null,required:null};
+    const selected=[...new Set(scope.requirementIds)].map(id=>active.find(r=>String(r.id)===String(id)));
+    if(selected.some(r=>!r))return {state:'Need Validation',completed:null,required:null};
+    let completed=0,required=0;
+    for(const r of selected){
+      const a=r.applicabilityByStation?.[station];
+      if(!a||a.validated!==true||!['Required','Optional','Not Applicable'].includes(a.status))return {state:'Need Validation',completed:null,required:null};
+      if(a.status!=='Required')continue;
+      required++;
+      if(a.fulfillmentStatus==='Fulfilled'&&a.evidenceReference&&evidence.some(x=>String(x.record?.id)===String(a.evidenceReference)&&!x.shared))completed++;
+    }
+    if(!required&&selected.length&&selected.every(r=>r.applicabilityByStation[station].status==='Not Applicable'))return {state:'Not Applicable',completed:null,required:null};
+    return {state:'Verified',completed,required};
+  }
+  root.GERequirementEngine={alignmentSummary,evaluate,evaluateControl};
 })(typeof window!=='undefined'?window:globalThis);
