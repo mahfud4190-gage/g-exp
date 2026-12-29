@@ -3647,8 +3647,8 @@ body:not(.login-page) .hero h2{font-size:27px;font-weight:550;letter-spacing:-.0
 @media(max-width:560px){.project-summary-v253{grid-template-columns:1fr}.ge-cal-list-row-v2532{grid-template-columns:1fr}}
 
 /* V2.53.3 */
-.ge-cal-project-fields-v2533{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding-top:10px}
-.ge-cal-project-fields-v2533 select[multiple]{min-height:150px}
+#geV251EventModal .ge-activity-picker-field{display:flex;flex-direction:column;min-width:0;gap:4px}
+#geV251EventModal .ge-activity-picker-field>label{margin:0}
 .ge-cal-detail-v2533{width:min(720px,94vw)}
 .ge-cal-detail-grid-v2533{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
 .ge-cal-detail-grid-v2533>div{padding:12px 14px;background:#f5f9fa;border-radius:12px}
@@ -3660,7 +3660,7 @@ body:not(.login-page) .hero h2{font-size:27px;font-weight:550;letter-spacing:-.0
 .calendar-grid-v251 .cal-head-v251{display:block}
 .calendar-grid-v251 .cal-day-v251{display:block;min-height:118px}
 @media(max-width:700px){
-  .ge-cal-project-fields-v2533,.ge-cal-detail-grid-v2533{grid-template-columns:1fr}
+  .ge-cal-detail-grid-v2533{grid-template-columns:1fr}
   .calendar-grid-v251{min-width:760px}
   .project-calendar-v253{overflow-x:auto}
 }

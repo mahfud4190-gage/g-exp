@@ -7599,8 +7599,7 @@ let geV251CalDate=new Date();
 function geV251AllEvents(){const manual=geV251Ensure().events||[],auto=(data.initiatives||[]).filter(x=>x.dueDate||x.due).map(x=>({id:`init-${x.id}`,title:x.name||'Initiative Due Date',date:x.dueDate||x.due,type:'due',airport:x.airport||'',source:'Initiative'}));return [...manual,...auto]}
 function geV251RenderCalendar(){const box=document.getElementById('geCalendarV251');if(!box)return;const y=geV251CalDate.getFullYear(),m=geV251CalDate.getMonth(),first=new Date(y,m,1),start=new Date(y,m,1-first.getDay()),events=geV251AllEvents();geCalendarTitleV251.textContent=new Intl.DateTimeFormat('id-ID',{month:'long',year:'numeric'}).format(first);let html=['Min','Sen','Sel','Rab','Kam','Jum','Sab'].map(x=>`<div class="cal-head-v251">${x}</div>`).join('');for(let d=0;d<42;d++){const dt=new Date(start);dt.setDate(start.getDate()+d);const iso=dt.toISOString().slice(0,10),rows=events.filter(e=>geCalendarOccurs(e,iso)),muted=dt.getMonth()!==m?' muted':'';html+=`<div class="cal-day-v251${muted}"><div class="cal-num-v251">${dt.getDate()}</div>${rows.slice(0,4).map(e=>`<span class="cal-event-v251 ${e.type||''}" title="${geEsc(e.title)}">${geEsc(e.title)}</span>`).join('')}${rows.length>4?`<small>+${rows.length-4} lainnya</small>`:''}</div>`}box.innerHTML=html;const monthEvents=events.filter(e=>{const d=new Date(e.date);return d.getFullYear()===y&&d.getMonth()===m});geCalendarSummaryV251.innerHTML=`<span>${monthEvents.length} agenda bulan ini</span><span>${monthEvents.filter(e=>e.source==='Initiative').length} dari inisiatif</span><span>${monthEvents.filter(e=>e.source!=='Initiative').length} kegiatan manual</span>`}
 function geV251CalMove(n){geV251CalDate=new Date(geV251CalDate.getFullYear(),geV251CalDate.getMonth()+n,1);geV251RenderCalendar()}
-function geV251OpenEvent(){if(!geV251Admin())return;geV251EventTitle.value='';geV251EventDate.value=new Date().toISOString().slice(0,10);geV251EventTime.value='';geV251EventAirport.value='';geV251EventCategory.value='Meeting';geV251EventRemark.value='';geV251EventModal.classList.add('show')}
-function geV251SaveEvent(){const title=geV251EventTitle.value.trim(),date=geV251EventDate.value;if(!title||!date)return alert('Judul dan tanggal wajib diisi.');geV251Ensure().events.push({id:Date.now(),title,date,time:geV251EventTime.value,airport:geV251EventAirport.value.trim(),category:geV251EventCategory.value,remark:geV251EventRemark.value.trim(),source:'Manual'});save();geV251EventModal.classList.remove('show');geV251RenderCalendar()}
+function geV251SaveEvent(){return geCalSaveActivityV2535()}
 function geV251InitCalendar(){if(!document.getElementById('geCalendarV251'))return;geV251RenderCalendar();const today=new Date().toISOString().slice(0,10),due=geV251AllEvents().filter(e=>String(e.date).slice(0,10)===today);if(due.length&&'Notification'in window&&Notification.permission==='granted')new Notification('Ground Experience Calendar',{body:`${due.length} agenda jatuh tempo hari ini.`})}
 window.addEventListener('DOMContentLoaded',()=>{geV251Ensure();geV251RenderTouchpointPage();geV251InitCalendar();});
 
@@ -7787,8 +7786,8 @@ function geV251RenderCalendar(){
  const monthEvents=events.filter(e=>{const d=new Date(e.date+'T00:00:00');return d.getFullYear()===y&&d.getMonth()===m});geCalendarSummaryV251.innerHTML=`<span>${monthEvents.length} agenda bulan ini</span><span>${monthEvents.filter(e=>e.source==='Initiative').length} due date inisiatif</span><span>${monthEvents.filter(e=>e.source==='Milestone').length} milestone</span><span>${monthEvents.filter(e=>e.source==='Manual').length} kegiatan manual</span>`;
 }
 function geV251CalMove(n){if(GE_CAL_VIEW_R2==='month')geV251CalDate=new Date(geV251CalDate.getFullYear(),geV251CalDate.getMonth()+n,1);else if(GE_CAL_VIEW_R2==='week'){geV251CalDate=new Date(geV251CalDate);geV251CalDate.setDate(geV251CalDate.getDate()+7*n)}else{geV251CalDate=new Date(geV251CalDate);geV251CalDate.setDate(geV251CalDate.getDate()+n)}geV251RenderCalendar()}
-function geV251OpenEvent(id=null){if(!geV251Admin())return;const e=id?(geV251Ensure().events||[]).find(x=>String(x.id)===String(id)):null;geV251EventModalTitleR2.textContent=e?'Update Kegiatan':'Tambah Kegiatan';geV251EventIdR2.value=e?.id||'';geV251EventTitle.value=e?.title||'';geV251EventDate.value=e?.date||new Date().toLocaleDateString('en-CA');geV251EventTime.value=e?.time||'';geV251EventAirport.value=e?.airport||'';geV251EventPicR2.value=e?.pic||'';geV251EventTouchpointR2.value=e?.touchpoint||'';geV251EventCategory.value=e?.category||'Meeting';geV251EventPriorityR2.value=e?.priority||'Normal';geV251EventReminderR2.value=String(e?.reminder||0);geV251EventRemark.value=e?.remark||'';geV251DeleteEventR2.style.display=e?'inline-flex':'none';geV251EventModal.classList.add('show')}
-function geV251SaveEventR2(){const title=geV251EventTitle.value.trim(),date=geV251EventDate.value;if(!title||!date)return geStorageNoticeV223('Data belum lengkap','Judul dan tanggal wajib diisi.');const s=geV251Ensure(),id=geV251EventIdR2.value,obj={id:id?Number(id):Date.now(),title,date,time:geV251EventTime.value,airport:geV251EventAirport.value.trim().toUpperCase(),pic:geV251EventPicR2.value.trim(),touchpoint:geV251EventTouchpointR2.value.trim(),category:geV251EventCategory.value,priority:geV251EventPriorityR2.value,reminder:Number(geV251EventReminderR2.value||0),remark:geV251EventRemark.value.trim(),source:'Manual'};const old=(s.events||[]).find(x=>String(x.id)===String(id));if(old)Object.assign(old,obj);else s.events.push(obj);save();geV251EventModal.classList.remove('show');geV251RenderCalendar()}
+function geV251OpenEvent(id=null){if(!geV251Admin())return;return geCalOpenActivityV2535(id)}
+function geV251SaveEventR2(){return geCalSaveActivityV2535()}
 async function geV251DeleteEventR2(){const id=geV251EventIdR2.value;if(!id)return;const ok=typeof geConfirmDeleteV234==='function'?await geConfirmDeleteV234({title:'Hapus Kegiatan?',item:geV251EventTitle.value,message:'Kegiatan manual akan dihapus dari kalender.'}):confirm('Hapus kegiatan?');if(!ok)return;if(!await geDeleteFirestoreRecord('events',id))return;geV251EventModal.classList.remove('show');geV251RenderCalendar()}
 function geV251OpenEventDetailR2(id){const e=geV251AllEvents().find(x=>String(x.id)===String(id));if(!e)return;if(e.readOnly){if(e.initiativeId&&typeof openInitiativeTimelineV224==='function')openInitiativeTimelineV224(e.initiativeId);return}geV251OpenEvent(e.id)}
 function geV251CheckRemindersR2(){const now=new Date();geV251AllEvents().filter(e=>e.source==='Manual'&&e.date).forEach(e=>{const due=new Date(`${e.date}T${e.time||'09:00'}:00`),minutes=Number(e.reminder||0),alertAt=new Date(due.getTime()-minutes*60000),key=`calrem_${e.id}_${e.date}_${e.time}_${minutes}`;if(now>=alertAt&&now<due&&geUiGet(key)!=='1'){geUiSet(key,'1');if('Notification'in window&&Notification.permission==='granted')new Notification('Ground Experience Calendar',{body:`${e.title} • ${e.airport||''} ${e.time||''}`});else geStorageNoticeV223('Calendar Reminder',`${e.title} • ${e.date} ${e.time||''}`,'warning')}})}
@@ -7873,44 +7872,6 @@ currentInitiativeRows=function(){
  });
 }
 
-/* Calendar manual activities: standalone OR linked to an initiative. */
-function geUpgradeCalendarModalV252(){
- const modal=document.getElementById('geV251EventModal');if(!modal||modal.dataset.v252)return;
- modal.dataset.v252='1';
- const grid=modal.querySelector('.formgrid');if(!grid)return;
- const anchor=document.getElementById('geV251EventCategory')?.closest('label');
- const html=`
- <label>Jenis Kegiatan<select id="geV252ActivityType"><option value="standalone">Standalone Activity</option><option value="initiative">Linked Initiative</option></select></label>
- <label>Initiative Terkait<select id="geV252InitiativeLink"><option value="">No Linked Initiative</option></select></label>
- <label>Journey Scope<select id="geV252JourneyScopes" multiple size="7"><option>Tidak Terkait Journey</option>${GE_JOURNEY_OPTIONS_V252.map(x=>`<option>${geEsc(x)}</option>`).join('')}</select></label>
- <label>Touch Point (bisa beberapa)<input id="geV252Touchpoints" placeholder="Contoh: Lounge, Boarding Gate"></label>`;
- anchor?.insertAdjacentHTML('beforebegin',html);
-}
-function geFillInitiativeLinksV252(){
- const s=document.getElementById('geV252InitiativeLink');if(!s)return;
- const cur=s.value;s.innerHTML='<option value="">No Linked Initiative</option>'+ (data.initiatives||[]).map(x=>`<option value="${geEsc(String(x.id))}">${geEsc(x.name||'-')}</option>`).join('');s.value=cur;
-}
-const geOldOpenEventV252=typeof geV251OpenEvent==='function'?geV251OpenEvent:null;
-geV251OpenEvent=function(){
- if(geOldOpenEventV252)geOldOpenEventV252();
- geUpgradeCalendarModalV252();geFillInitiativeLinksV252();
- geV252ActivityType.value='standalone';geV252InitiativeLink.value='';
- [...geV252JourneyScopes.options].forEach(o=>o.selected=o.value==='Tidak Terkait Journey');
- geV252Touchpoints.value='';
-}
-geV251SaveEventR2=function(){
- const title=geV251EventTitle.value.trim(),date=geV251EventDate.value;if(!title||!date)return alert('Judul dan tanggal wajib diisi.');
- geEnsureV252();
- const id=geV251EventIdR2.value, old=id?data.events.find(x=>String(x.id)===String(id)):null;
- const scopes=geMultiValuesV252('geV252JourneyScopes');
- if(scopes.includes('Tidak Terkait Journey')&&scopes.length>1)return alert('"Tidak Terkait Journey" tidak dapat digabung dengan Journey Scope lain.');
- const obj={...(old||{}),id:old?.id||Date.now(),title,date,time:geV251EventTime.value,airport:geV251EventAirport.value.trim().toUpperCase(),
-   pic:geV251EventPicR2.value.trim(),touchpoint:geV252Touchpoints.value.trim()||geV251EventTouchpointR2.value.trim(),
-   touchpoints:geArrV252(geV252Touchpoints.value||geV251EventTouchpointR2.value),category:geV251EventCategory.value,
-   priority:geV251EventPriorityR2.value,reminder:Number(geV251EventReminderR2.value||0),remark:geV251EventRemark.value.trim(),
-   activityType:geV252ActivityType.value,initiativeId:geV252InitiativeLink.value||'',journeyScopes:scopes,source:'Manual'};
- if(old)Object.assign(old,obj);else data.events.push(obj);save();geV251EventModal.classList.remove('show');geV251RenderCalendar();
-}
 const geOldAllEventsV252=typeof geV251AllEvents==='function'?geV251AllEvents:null;
 geV251AllEvents=function(){
  geEnsureV252();
@@ -7944,7 +7905,7 @@ geV251RenderCalendar=function(){
  geV251AllEvents=geFilteredCalendarEventsV252;
  try{return geRenderCalendarBaseV252()}finally{geV251AllEvents=original}
 }
-window.addEventListener('DOMContentLoaded',()=>{geEnsureV252();geUpgradeInitiativeModalV252();geUpgradeCalendarModalV252();geAddCalendarFiltersV252();});
+window.addEventListener('DOMContentLoaded',()=>{geEnsureV252();geUpgradeInitiativeModalV252();geAddCalendarFiltersV252();});
 /* ==============================================================
    V2.53 — CALENDAR & PROJECT TRACKING FOCUS
    ============================================================== */
@@ -7960,21 +7921,10 @@ function geRenderProjectSummaryV253(){
 }
 function geTodayV253(){geV251CalDate=new Date();geV251RenderCalendar()}
 function geRequestNotificationV253(){if(!('Notification' in window))return geStorageNoticeV223('Notifikasi tidak tersedia','Browser ini tidak mendukung notification.');if(Notification.permission==='granted')return geStorageNoticeV223('Notifikasi aktif','Reminder browser sudah diizinkan.','success');Notification.requestPermission().then(p=>geStorageNoticeV223(p==='granted'?'Notifikasi aktif':'Notifikasi belum aktif',p==='granted'?'Reminder browser sudah diizinkan.':'Izin notification belum diberikan.',p==='granted'?'success':''))}
-/* Preserve activity fields while editing. */
-const geOpenEventV253=geV251OpenEvent;
-geV251OpenEvent=function(id=null){
- geOpenEventV253(id);geUpgradeCalendarModalV252();geFillInitiativeLinksV252();
- const e=id?(data.events||[]).find(x=>String(x.id)===String(id)):null;if(!e)return;
- geV252ActivityType.value=e.activityType||'standalone';geV252InitiativeLink.value=e.initiativeId||'';geV252Touchpoints.value=geArrV252(e.touchpoints||e.touchpoint).join(', ');
- const scopes=geArrV252(e.journeyScopes);[...geV252JourneyScopes.options].forEach(o=>o.selected=scopes.length?scopes.includes(o.value):o.value==='Tidak Terkait Journey');
-}
-/* Activity linked to initiative can inherit scope/touchpoint. */
-document.addEventListener('change',e=>{if(e.target?.id!=='geV252InitiativeLink')return;const x=(data.initiatives||[]).find(v=>String(v.id)===String(e.target.value));if(!x)return;geV252ActivityType.value='initiative';geV252Touchpoints.value=geTPsV252(x).join(', ');const scopes=geScopesV252(x);[...geV252JourneyScopes.options].forEach(o=>o.selected=scopes.includes(o.value));if(!geV251EventAirport.value)geV251EventAirport.value=x.airport||'';if(!geV251EventPicR2.value)geV251EventPicR2.value=x.pic||''});
 /* Extend reminders. */
-function geUpgradeReminderV253(){const s=document.getElementById('geV251EventReminderR2');if(!s||s.dataset.v253)return;s.dataset.v253='1';s.innerHTML=`<option value="0">Saat jatuh tempo</option><option value="60">1 jam sebelum</option><option value="1440">H-1</option><option value="4320">H-3</option><option value="10080">H-7</option><option value="20160">H-14</option><option value="43200">H-30</option>`}
 const geRenderCalV253=geV251RenderCalendar;
 geV251RenderCalendar=function(){const r=geRenderCalV253();geRenderProjectSummaryV253();return r}
-window.addEventListener('DOMContentLoaded',()=>{geUpgradeReminderV253();geRenderProjectSummaryV253()});
+window.addEventListener('DOMContentLoaded',()=>{geRenderProjectSummaryV253()});
 
 /* V2.53.1 — Calendar navigation self-healing hotfix */
 function geEnsureCalendarNavV2531(){
@@ -8097,54 +8047,8 @@ function geV2532RenderCalendar(){
   geV2532RenderSummary();
 }
 
-function geV2532OpenEvent(id=null){
-  if(!geV2532Admin())return;
-  geUpgradeCalendarModalV252();geFillInitiativeLinksV252();geUpgradeReminderV253();
-  const modal=document.getElementById('geV251EventModal');if(!modal)return;
-  const e=id?(data.events||[]).find(x=>String(x.id)===String(id)):null;
-  geV251EventIdR2.value=e?.id||'';
-  geV251EventModalTitleR2.textContent=e?'Update Kegiatan':'Tambah Kegiatan';
-  geV251EventTitle.value=e?.title||'';
-  geV251EventDate.value=e?.date||new Date().toLocaleDateString('en-CA');
-  geV251EventTime.value=e?.time||'';
-  geV251EventAirport.value=e?.airport||'';
-  geV251EventPicR2.value=e?.pic||'';
-  geV251EventTouchpointR2.value=e?.touchpoint||geArrV252(e?.touchpoints).join(', ')||'';
-  geV251EventCategory.value=e?.category||'Meeting';
-  geV251EventPriorityR2.value=e?.priority||'Normal';
-  geV251EventReminderR2.value=String(e?.reminder||0);
-  geV251EventRemark.value=e?.remark||'';
-  if(document.getElementById('geV252ActivityType'))geV252ActivityType.value=e?.activityType||'standalone';
-  if(document.getElementById('geV252InitiativeLink'))geV252InitiativeLink.value=e?.initiativeId||'';
-  if(document.getElementById('geV252Touchpoints'))geV252Touchpoints.value=geArrV252(e?.touchpoints||e?.touchpoint).join(', ');
-  if(document.getElementById('geV252JourneyScopes')){
-    const scopes=geArrV252(e?.journeyScopes);
-    [...geV252JourneyScopes.options].forEach(o=>o.selected=scopes.length?scopes.includes(o.value):o.value==='Tidak Terkait Journey');
-  }
-  geV251DeleteEventR2.style.display=e?'':'none';
-  modal.classList.add('show');
-}
-
-function geV2532SaveEvent(){
-  const title=geV251EventTitle.value.trim(),date=geV251EventDate.value;
-  if(!title||!date)return geStorageNoticeV223('Data belum lengkap','Judul dan tanggal wajib diisi.');
-  geEnsureV252();
-  const id=geV251EventIdR2.value;
-  const old=id?(data.events||[]).find(x=>String(x.id)===String(id)):null;
-  const scopes=document.getElementById('geV252JourneyScopes')?geMultiValuesV252('geV252JourneyScopes'):[];
-  if(scopes.includes('Tidak Terkait Journey')&&scopes.length>1)return geStorageNoticeV223('Journey Scope tidak sesuai','Tidak Terkait Journey tidak dapat digabung dengan scope lain.');
-  const obj={...(old||{}),id:old?.id||Date.now(),title,date,time:geV251EventTime.value,
-    airport:geV251EventAirport.value.trim().toUpperCase(),pic:geV251EventPicR2.value.trim(),
-    touchpoint:(document.getElementById('geV252Touchpoints')?.value||geV251EventTouchpointR2.value).trim(),
-    touchpoints:geArrV252(document.getElementById('geV252Touchpoints')?.value||geV251EventTouchpointR2.value),
-    category:geV251EventCategory.value,priority:geV251EventPriorityR2.value,
-    reminder:Number(geV251EventReminderR2.value||0),remark:geV251EventRemark.value.trim(),
-    activityType:document.getElementById('geV252ActivityType')?.value||'standalone',
-    initiativeId:document.getElementById('geV252InitiativeLink')?.value||'',
-    journeyScopes:scopes,source:'Manual'};
-  if(old)Object.assign(old,obj);else(data.events||=[]).push(obj);
-  save();geV251EventModal.classList.remove('show');geV2532RenderCalendar();
-}
+function geV2532OpenEvent(id=null){if(!geV2532Admin())return;return geCalOpenActivityV2535(id)}
+function geV2532SaveEvent(){return geCalSaveActivityV2535()}
 
 function geV2532OpenDetail(id){
   const e=geV2532RawEvents().find(x=>String(x.id)===String(id));if(!e)return;
@@ -8200,7 +8104,7 @@ function geV2532FixActiveNav(){
 window.addEventListener('DOMContentLoaded',()=>{
   if(!document.getElementById('geCalendarV251')){geV2532FixActiveNav();return}
   geV2532FixActiveNav();
-  geUpgradeCalendarModalV252();geAddCalendarFiltersV252();geUpgradeReminderV253();
+  geAddCalendarFiltersV252();
   geV2532RenderCalendar();
 });
 
@@ -8511,105 +8415,9 @@ window.geCalendarOpenMonthR30=function(month){window.geV251CalDate=new Date((win
 function geEnsureCalendarYearViewR30(){const group=document.querySelector('[data-cal-view]')?.parentElement;if(!group||group.querySelector('[data-cal-view="year"]'))return;const b=document.createElement('button');b.type='button';b.dataset.calView='year';b.className='btn secondary compact-btn';b.textContent='Year';b.onclick=()=>geCalSetViewV2533('year',b);group.insertBefore(b,group.querySelector('[data-cal-view="month"]')||group.firstChild)}
 function geCalTodayV2533(){window.geV251CalDate=new Date();geCalRenderV2533()}
 
-/* self-contained add/update activity modal — avoids dependency on older calendar wrappers */
-function geCalOpenActivityV2533(id=null){
-  const modal=document.getElementById('geV251EventModal');
-  if(!modal)return alert('Form kegiatan tidak tersedia pada halaman ini.');
-  const e=id?(data.events||[]).find(x=>String(x.id)===String(id)):null;
-
-  geV251EventIdR2.value=e?.id||'';
-  geV251EventModalTitleR2.textContent=e?'Update Kegiatan':'Tambah Kegiatan';
-  geV251EventTitle.value=e?.title||'';
-  geV251EventDate.value=e?.date||new Date().toLocaleDateString('en-CA');
-  geV251EventTime.value=e?.time||'';
-  geV251EventAirport.value=e?.airport||'';
-  geV251EventPicR2.value=e?.pic||'';
-  geV251EventTouchpointR2.value=e?.touchpoint||geCalTPV2533(e).join(', ')||'';
-  geV251EventCategory.value=e?.category||'Meeting';
-  geV251EventPriorityR2.value=e?.priority||'Normal';
-  geV251EventReminderR2.value=String(e?.reminder||0);
-  geV251EventRemark.value=e?.remark||'';
-
-  /* inject project fields once */
-  if(!document.getElementById('geCalProjectFieldsV2533')){
-    const form=modal.querySelector('.formgrid');
-    form?.insertAdjacentHTML('beforeend',`
-      <div id="geCalProjectFieldsV2533" class="span2 ge-cal-project-fields-v2533">
-        <label>Jenis Kegiatan
-          <select id="geCalActivityTypeV2533">
-            <option value="standalone">Standalone Activity</option>
-            <option value="initiative">Linked Initiative</option>
-          </select>
-        </label>
-        <label>Initiative Terkait
-          <select id="geCalInitiativeV2533"><option value="">No Linked Initiative</option></select>
-        </label>
-        <label>Journey Scope
-          <select id="geCalJourneyEditV2533" multiple size="7">
-            <option>Tidak Terkait Journey</option>
-            <option>Pre-Journey</option><option>Pre-Flight</option><option>Post-Flight</option><option>Post-Journey</option>
-            <option>Cross-Journey / End-to-End</option><option>Supporting / Enabler</option>
-          </select>
-        </label>
-        <label>Touch Point
-          <select id="geCalTouchEditV2533" multiple size="6"></select>
-        </label>
-      </div>`);
-  }
-
-  const initiativeSel=document.getElementById('geCalInitiativeV2533');
-  initiativeSel.innerHTML='<option value="">No Linked Initiative</option>'+
-    (data.initiatives||[]).map(x=>`<option value="${geCalEscV2533(x.id)}">${geCalEscV2533(x.name||'-')}</option>`).join('');
-  initiativeSel.value=e?.initiativeId||'';
-
-  const allTP=geCalUniqueV2533([
-    ...(data.touchpoints||[]).filter(x=>x.status!=='Inactive').map(x=>x.name||x.touchpoint||x.title||'')
-  ]);
-  geCalTouchEditV2533.innerHTML=allTP.map(x=>`<option>${geCalEscV2533(x)}</option>`).join('');
-
-  geCalActivityTypeV2533.value=e?.activityType||'standalone';
-  const scopes=geCalArrV2533(e?.journeyScopes);
-  [...geCalJourneyEditV2533.options].forEach(o=>o.selected=scopes.length?scopes.includes(o.value):o.value==='Tidak Terkait Journey');
-  const tps=geCalTPV2533(e);
-  [...geCalTouchEditV2533.options].forEach(o=>o.selected=tps.includes(o.value));
-
-  geV251DeleteEventR2.style.display=e?'':'none';
-  modal.classList.add('show');
-}
-
-function geCalSaveActivityV2533(){
-  const title=geV251EventTitle.value.trim(),date=geV251EventDate.value;
-  if(!title||!date)return alert('Judul dan tanggal wajib diisi.');
-  data.events=data.events||[];
-  const id=geV251EventIdR2.value;
-  const old=id?data.events.find(x=>String(x.id)===String(id)):null;
-  const scopes=[...(document.getElementById('geCalJourneyEditV2533')?.selectedOptions||[])].map(o=>o.value);
-  if(scopes.includes('Tidak Terkait Journey')&&scopes.length>1)return alert('"Tidak Terkait Journey" tidak dapat digabung dengan Journey Scope lain.');
-  const tps=[...(document.getElementById('geCalTouchEditV2533')?.selectedOptions||[])].map(o=>o.value);
-
-  const obj={...(old||{}),id:old?.id||Date.now(),title,date,time:geV251EventTime.value,
-    airport:geV251EventAirport.value.trim().toUpperCase(),pic:geV251EventPicR2.value.trim(),
-    touchpoint:tps.join(', '),touchpoints:tps,category:geV251EventCategory.value,
-    priority:geV251EventPriorityR2.value,reminder:Number(geV251EventReminderR2.value||0),
-    remark:geV251EventRemark.value.trim(),activityType:geCalActivityTypeV2533?.value||'standalone',
-    initiativeId:geCalInitiativeV2533?.value||'',journeyScopes:scopes,source:'Manual'};
-  if(old)Object.assign(old,obj);else data.events.push(obj);
-  save();
-  geV251EventModal.classList.remove('show');
-  geCalBuildFiltersV2533();
-  geCalRenderV2533();
-}
-
-document.addEventListener('change',e=>{
-  if(e.target?.id!=='geCalInitiativeV2533')return;
-  const x=(data.initiatives||[]).find(v=>String(v.id)===String(e.target.value));if(!x)return;
-  geCalActivityTypeV2533.value='initiative';
-  if(!geV251EventAirport.value)geV251EventAirport.value=x.airport||'';
-  if(!geV251EventPicR2.value)geV251EventPicR2.value=x.pic||'';
-  const scopes=geCalScopesV2533(x),tps=geCalTPV2533(x);
-  [...geCalJourneyEditV2533.options].forEach(o=>o.selected=scopes.includes(o.value));
-  [...geCalTouchEditV2533.options].forEach(o=>o.selected=tps.includes(o.value));
-});
+/* Calendar detail uses the canonical manual activity editor. */
+function geCalOpenActivityV2533(id=null){return geCalOpenActivityV2535(id)}
+function geCalSaveActivityV2533(){return geCalSaveActivityV2535()}
 
 /* read-only detail for initiative / milestone */
 function geCalEnsureDetailModalV2533(){
@@ -8739,28 +8547,7 @@ geCalRenderV2533 = function(){
   finally { window.geCalEventHTMLV2533 = original; }
 };
 
-/* Self-contained activity opener: no dependency on legacy wrappers. */
-function geCalOpenActivityV2534(id=null){
-  const modal=document.getElementById('geV251EventModal');
-  if(!modal) return alert('Form kegiatan tidak ditemukan.');
-  const e=id?(data.events||[]).find(x=>String(x.id)===String(id)):null;
-
-  geV251EventIdR2.value=e?.id||'';
-  geV251EventModalTitleR2.textContent=e?'Update Kegiatan':'Tambah Kegiatan';
-  geV251EventTitle.value=e?.title||'';
-  geV251EventDate.value=e?.date||new Date().toLocaleDateString('en-CA');
-  geV251EventTime.value=e?.time||'';
-  geV251EventAirport.value=e?.airport||'';
-  geV251EventPicR2.value=e?.pic||'';
-  geV251EventTouchpointR2.value=e?.touchpoint||'';
-  geV251EventCategory.value=e?.category||'Meeting';
-  geV251EventPriorityR2.value=e?.priority||'Normal';
-  geV251EventReminderR2.value=String(e?.reminder||0);
-  geV251EventRemark.value=e?.remark||'';
-  geV251DeleteEventR2.style.display=e?'':'none';
-
-  modal.classList.add('show');
-}
+function geCalOpenActivityV2534(id=null){return geCalOpenActivityV2535(id)}
 
 /* Manual event detail should always use the new opener. */
 const geCalOpenDetailBaseV2534 = geCalOpenDetailV2533;
@@ -8842,39 +8629,22 @@ window.addEventListener('DOMContentLoaded',()=>{
    ============================================================== */
 function geCalElV2535(id){return document.getElementById(id)}
 
-function geCalEnsureProjectFieldsV2535(){
-  const modal=geCalElV2535('geV251EventModal');
-  if(!modal || geCalElV2535('geCalProjectFieldsV2535')) return;
-  ['geCalProjectFieldsV2533','geCalProjectFieldsV2534'].forEach(id=>geCalElV2535(id)?.remove());
-
-  const form=modal.querySelector('.formgrid');
-  if(!form)return;
-
-  form.insertAdjacentHTML('beforeend',`
-    <div id="geCalProjectFieldsV2535" class="span2 ge-cal-project-fields-v2533">
-      <label>Subcategory<input id="geActivitySubcategory" placeholder="e.g. Service Training"></label>
-      <label>Program / Theme<input id="geActivityProgram" placeholder="Program name"></label>
-      <label>Output Unit<input id="geActivityUnit" placeholder="e.g. Participants"></label>
-      <label>Output Target<input id="geActivityTarget" type="number" min="0" step="any"></label>
-      <label>Output Actual<input id="geActivityActual" type="number" min="0" step="any"></label>
-      <label>Execution Progress (%)<input id="geActivityProgress" type="number" min="0" max="100" step="any"></label>
-      <label>Activity Type<select id="geCalActivityTypeV2535"><option value="standalone">Standalone Activity</option><option value="initiative">Linked Initiative</option></select></label>
-      <label>Linked Initiative<select id="geCalInitiativeV2535"><option value="">No Linked Initiative</option></select></label>
-      <label>Journey Scope<input id="geCalJourneyEditV2535" type="text" placeholder="e.g. Pre-Flight, Post-Journey"></label>
-      <label>Touch Points<select id="geCalTouchEditV2535" multiple size="6"></select></label>
-      <label>Start Date<input id="geCalStartDateV2535" type="date"></label>
-      <label>End / Target Date<input id="geCalEndDateV2535" type="date"></label>
-      <label>Due Date<input id="geCalDueDateV2535" type="date"></label>
-      <label>Actual Date<input id="geCalActualDateV2535" type="date"></label>
-      <label>Target (%)<input id="geCalPlanV2535" type="number" min="0" max="100" step="0.01"></label>
-      <label>Actual (%)<input id="geCalRealV2535" type="number" min="0" max="100" step="0.01"></label>
-      <label>Estimated Cost<input id="geCalEstimatedCostV2535" type="number" min="0" step="1000"></label>
-      <label>Budget<input id="geCalBudgetV2535" type="number" min="0" step="1000"></label>
-      <label>Actual Cost<input id="geCalActualCostV2535" type="number" min="0" step="1000"></label>
-      <label>Status<select id="geCalStatusV2535"><option>Not Started</option><option>On Progress</option><option>Completed</option><option>Hold</option><option>Cancelled</option></select></label>
-      <label class="span2">Target / Output<textarea id="geCalOutputV2535" rows="3"></textarea></label>
-      <label class="span2">Actual / Achievement<textarea id="geCalAchievementV2535" rows="3"></textarea></label>
-    </div>`);
+const GE_ACTIVITY_CATEGORIES=['Training','Thematic','Decoration','Monitoring','Assessment','Meeting','Inspection','Implementation','Due Date','Milestone','Other','Unclassified'];
+const GE_NO_JOURNEY='Tidak Terkait Journey'; // legacy persisted key; English display only.
+function geCalActivityPickerV2535(row){
+  const scopes=geCalScopesV2533(row);
+  const selected=geCalTPV2533(row);
+  const master=(data.touchpoints||[]).filter(x=>typeof x==='string'||x.status!=='Inactive').map(x=>typeof x==='string'?x:x.name||x.touchpoint||x.title||x.label||'');
+  const points=geCalUniqueV2533([...master,...selected]);
+  window.GEFormPicker.mount('geCalJourneyEditV2535',[...new Set([...GE_JOURNEY_OPTIONS_V252,GE_NO_JOURNEY,...scopes])],scopes,{exclusive:GE_NO_JOURNEY,display:v=>v===GE_NO_JOURNEY?'Not Related to Journey':v});
+  window.GEFormPicker.mount('geCalTouchEditV2535',points,selected);
+}
+function geCalActivityCategoryOptionsV2535(e){
+  const sel=geCalElV2535('geV251EventCategory');if(!sel)return;
+  const selected=e?.activityCategory||e?.category||'';
+  const categories=geCalUniqueV2533([...GE_ACTIVITY_CATEGORIES,...(data.events||[]).map(x=>x.activityCategory||x.category||''),selected]);
+  sel.innerHTML='<option value="">Select category</option>'+categories.map(v=>`<option value="${geCalEscV2533(v)}">${geCalEscV2533(v)}</option>`).join('');
+  sel.value=selected;
 }
 
 function geCalPopulateActivitySelectorsV2535(e){
@@ -8882,32 +8652,18 @@ function geCalPopulateActivitySelectorsV2535(e){
   if(initSel){
     initSel.innerHTML='<option value="">No Linked Initiative</option>'+
       (data.initiatives||[]).map(x=>`<option value="${geCalEscV2533(x.id)}">${geCalEscV2533(x.name||'-')}</option>`).join('');
+    if(e?.initiativeId&&!(data.initiatives||[]).some(x=>String(x.id)===String(e.initiativeId)))initSel.insertAdjacentHTML('beforeend',`<option value="${geCalEscV2533(e.initiativeId)}">Previously linked initiative</option>`);
     initSel.value=e?.initiativeId||'';
   }
 
-  const touchSel=geCalElV2535('geCalTouchEditV2535');
-  if(touchSel){
-    const values=geCalUniqueV2533([
-      ...(data.touchpoints||[]).map(x=>x.name||x.touchpoint||x.title||''),
-      ...(data.initiatives||[]).flatMap(x=>geCalTPV2533(x)),
-      ...geCalAllEventsV2533().flatMap(x=>geCalTPV2533(x))
-    ]);
-    touchSel.innerHTML=values.map(x=>`<option value="${geCalEscV2533(x)}">${geCalEscV2533(x)}</option>`).join('');
-    const selected=geCalTPV2533(e);
-    [...touchSel.options].forEach(o=>o.selected=selected.includes(o.value));
-  }
-
-  const scopeInput=geCalElV2535('geCalJourneyEditV2535');
-  if(scopeInput){
-    const selected=geCalArrV2533(e?.journeyScopes);
-    scopeInput.value=selected.join(', ');
-  }
+  geCalActivityPickerV2535(e);
+  geCalActivityCategoryOptionsV2535(e);
 
   const typeSel=geCalElV2535('geCalActivityTypeV2535');
-  if(typeSel)typeSel.value=e?.activityType||'standalone';
+  if(typeSel)typeSel.value=e?.initiativeId?'initiative':'standalone';
   const set=(id,value)=>{const el=geCalElV2535(id);if(el)el.value=value??''};
-  set('geActivitySubcategory',e?.activitySubcategory);set('geActivityProgram',e?.activityProgram);set('geActivityUnit',e?.outputUnit);set('geActivityTarget',e?.outputTarget);set('geActivityActual',e?.outputActual);set('geActivityProgress',e?.executionProgress??e?.progress);
-  set('geCalStartDateV2535',e?.startDate||e?.date||'');set('geCalEndDateV2535',e?.endDate||e?.date||'');set('geCalDueDateV2535',e?.dueDate||e?.date||'');set('geCalActualDateV2535',e?.actualDate||'');set('geCalPlanV2535',e?.plan??'');set('geCalRealV2535',e?.real??'');set('geCalEstimatedCostV2535',e?.estimatedCost??'');set('geCalBudgetV2535',e?.budget??'');set('geCalActualCostV2535',e?.actualCost??'');set('geCalStatusV2535',e?.status||'Not Started');set('geCalOutputV2535',e?.targetText||'');set('geCalAchievementV2535',e?.achievementText||'');
+  set('geActivitySubcategory',e?.activitySubcategory);set('geActivityProgram',e?.activityProgram);set('geActivityUnit',e?.outputUnit);set('geActivityTarget',e?.outputTarget);set('geActivityActual',e?.outputActual);set('geActivityProgress',e?.executionProgress??e?.progress??e?.real);
+  set('geCalStartDateV2535',e?.startDate||e?.date||'');set('geCalEndDateV2535',e?.endDate||e?.date||'');set('geCalDueDateV2535',e?.dueDate||e?.date||'');set('geCalActualDateV2535',e?.actualDate||'');set('geCalPlanV2535',e?.plan??'');set('geCalEstimatedCostV2535',e?.estimatedCost??'');set('geCalBudgetV2535',e?.budget??'');set('geCalActualCostV2535',e?.actualCost??'');set('geCalStatusV2535',e?.status||'Not Started');set('geCalOutputV2535',e?.targetText||'');set('geCalAchievementV2535',e?.achievementText||'');
 }
 
 function geCalOpenActivityV2535(id=null){
@@ -8917,7 +8673,6 @@ function geCalOpenActivityV2535(id=null){
   data.events=data.events||[];
   const e=id?data.events.find(x=>String(x.id)===String(id)):null;
 
-  geCalEnsureProjectFieldsV2535();
   const saveButton=geCalElV2535('geCalSaveActivityBtnV2535');if(saveButton)saveButton.onclick=()=>geCalSaveActivityV2535();
   delete modal.dataset.activityDraftId;
 
@@ -8935,8 +8690,6 @@ function geCalOpenActivityV2535(id=null){
   set('geV251EventTime',e?.time||'');
   set('geV251EventAirport',e?.airport||'');
   set('geV251EventPicR2',e?.pic||'');
-  set('geV251EventTouchpointR2',e?.touchpoint||geCalTPV2533(e).join(', ')||'');
-  set('geV251EventCategory',e?.activityCategory||e?.category||'');
   set('geV251EventPriorityR2',e?.priority||'Normal');
   set('geV251EventReminderR2',String(e?.reminder||0));
   set('geV251EventRemark',e?.remark||'');
@@ -8962,11 +8715,9 @@ async function geCalSaveActivityV2535(){
   const id=val('geV251EventIdR2');
   const old=id?data.events.find(x=>String(x.id)===String(id)):null;
 
-  const scopeInput=geCalElV2535('geCalJourneyEditV2535');
-  const scopes=(scopeInput?.value||'').split(/[;,]/).map(v=>v.trim()).filter(Boolean);
-
-  const touchSel=geCalElV2535('geCalTouchEditV2535');
-  const touchpoints=touchSel?[...touchSel.selectedOptions].map(o=>o.value):geCalArrV2533(val('geV251EventTouchpointR2'));
+  const scopes=window.GEFormPicker.values('geCalJourneyEditV2535');
+  const touchpoints=window.GEFormPicker.values('geCalTouchEditV2535');
+  if(scopes.includes(GE_NO_JOURNEY)&&scopes.length>1){alert('Not Related to Journey cannot be combined with other scopes.');return}
 
   const station=val('geV251EventAirport').trim().toUpperCase();
   const stationMaster=(data.airports||[]).map(r=>String(r.code||r.stationCode||r.iata||r.airportCode||'').toUpperCase());
@@ -8976,6 +8727,9 @@ async function geCalSaveActivityV2535(){
   if(metricIds.some(id=>{const el=geCalElV2535(id);return el&&!el.checkValidity()})){alert('Check the output quantities and execution progress.');return}
   if((val('geActivityTarget')!==''||val('geActivityActual')!=='')&&!val('geActivityUnit').trim()){alert('Enter the output unit.');return}
   if(val('geCalStartDateV2535')&&val('geCalEndDateV2535')&&val('geCalStartDateV2535')>val('geCalEndDateV2535')){alert('End date must not precede the start date.');return}
+  const activityType=val('geCalActivityTypeV2535')||'standalone';
+  const initiativeId=activityType==='initiative'?val('geCalInitiativeV2535'):'';
+  if(activityType==='initiative'&&!initiativeId){alert('Select a linked initiative.');return}
   const obj={
     ...(old||{}),
     id:old?.id||(modal.dataset.activityDraftId||=(crypto.randomUUID())),
@@ -8992,15 +8746,14 @@ async function geCalSaveActivityV2535(){
     priority:val('geV251EventPriorityR2')||'Normal',
     reminder:Number(val('geV251EventReminderR2')||0),
     remark:val('geV251EventRemark').trim(),
-    activityType:val('geCalActivityTypeV2535')||'standalone',
-    initiativeId:val('geCalInitiativeV2535')||'',
+    activityType,initiativeId,
     journeyScopes:scopes,
     startDate:val('geCalStartDateV2535')||date,
     endDate:val('geCalEndDateV2535')||date,
     dueDate:val('geCalDueDateV2535')||date,
     actualDate:val('geCalActualDateV2535'),
     plan:optionalNumber('geCalPlanV2535'),
-    real:optionalNumber('geCalRealV2535'),
+    real:old&&optionalNumber('geActivityProgress')===(old.executionProgress??old.progress??old.real??null)?old.real??null:optionalNumber('geActivityProgress'),
     estimatedCost:optionalNumber('geCalEstimatedCostV2535'),
     budget:optionalNumber('geCalBudgetV2535'),
     actualCost:optionalNumber('geCalActualCostV2535'),
@@ -9035,7 +8788,9 @@ async function geCalDeleteActivityV2535(){
 
 /* Initiative selection auto-populates project context. */
 document.addEventListener('change',e=>{
+  if(e.target?.id==='geCalActivityTypeV2535'){if(e.target.value==='standalone'){const link=geCalElV2535('geCalInitiativeV2535');if(link)link.value=''}return}
   if(e.target?.id!=='geCalInitiativeV2535')return;
+  if(!e.target.value){const type=geCalElV2535('geCalActivityTypeV2535');if(type)type.value='standalone';return}
   const x=(data.initiatives||[]).find(v=>String(v.id)===String(e.target.value));
   if(!x)return;
 
@@ -9048,13 +8803,7 @@ document.addEventListener('change',e=>{
   const pic=geCalElV2535('geV251EventPicR2');
   if(pic&&!pic.value)pic.value=x.pic||'';
 
-  const scopes=geCalScopesV2533(x);
-  const scopeInput=geCalElV2535('geCalJourneyEditV2535');
-  if(scopeInput)scopeInput.value=scopes.join(', ');
-
-  const tps=geCalTPV2533(x);
-  const touchSel=geCalElV2535('geCalTouchEditV2535');
-  if(touchSel)[...touchSel.options].forEach(o=>o.selected=tps.includes(o.value));
+  geCalActivityPickerV2535(x);
 });
 
 /* Route manual event detail to the same robust editor. */
@@ -10235,9 +9984,7 @@ window.geInitLoungeAccessPage=()=>{
   if(typeof renderBOSpaces==='function') window.renderBOSpaces=renderBOSpaces;
   if(typeof renderLoungeProcurement==='function') window.renderLoungeProcurement=renderLoungeProcurement;
   if(typeof geV251InitCalendar==='function') window.geV251InitCalendar=geV251InitCalendar;
-  if(typeof geUpgradeCalendarModalV252==='function') window.geUpgradeCalendarModalV252=geUpgradeCalendarModalV252;
   if(typeof geAddCalendarFiltersV252==='function') window.geAddCalendarFiltersV252=geAddCalendarFiltersV252;
-  if(typeof geUpgradeReminderV253==='function') window.geUpgradeReminderV253=geUpgradeReminderV253;
   Object.assign(window,{geCalAllEventsV2533,geCalFilteredV2533,geCalShowListV2533,geActivityCategory,geActivityMatches,geActivityFilters,geCalEscV2533,geCalendarOccurs,geActivityQuery});
   if(typeof geCalBuildFiltersV2533==='function') window.geCalBuildFiltersV2533=geCalBuildFiltersV2533;
   if(typeof geCalRenderV2533==='function') window.geCalRenderV2533=geCalRenderV2533;
@@ -10355,29 +10102,32 @@ const ulabel=u=>uname(u);
 const stations=()=>[...new Set([...(store().airports||[]).map(a=>a.code||a.airportCode||a.iata||a.stationCode),...(store().lounges||[]).map(x=>x.airport),...(store().initiatives||[]).flatMap(x=>arr(x.stations||x.airport))].map(x=>String(x||'').trim().toUpperCase()).filter(Boolean))].sort();
 const touchpoints=()=>[...new Set((store().touchpoints||[]).filter(x=>typeof x==='string'||x.status!=='Inactive').map(x=>typeof x==='string'?x:(x.name||x.touchpoint||x.label)).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'id'));
 const journeys=['Pre-Journey','Pre-Flight','Post-Flight','Post-Journey','Cross-Journey / End-to-End','Supporting / Enabler'];
-function picker(id,items,selected=[]){
+function picker(id,items,selected=[],config={}){
  const root=document.getElementById(id);if(!root)return;
- const values=[...new Set(arr(selected).map(String))],chosen=new Set(values),allKey='__ALL__';
+ const values=[...new Set(arr(selected).map(String))],chosen=new Set(values),allKey='__ALL__',display=config.display||String,exclusive=config.exclusive;
  root.dataset.values=JSON.stringify(values);
  const list=[...new Set((items||[]).map(x=>String(x).trim()).filter(Boolean))];
  const labels=()=>{try{return JSON.parse(root.dataset.values||'[]')}catch{return[]}};
- const summary=()=>{const vals=labels(),max=3;if(!vals.length)return 'Select';const shown=vals.slice(0,max);return shown.join(', ')+(vals.length>max?` +${vals.length-max}`:'')};
- root.innerHTML=`<div class="ge-picker-field" role="combobox" aria-haspopup="listbox" aria-expanded="false" tabindex="0"><span>${esc(summary())}</span><span class="ge-picker-caret" aria-hidden="true"></span></div><div class="ge-picker-pop"><input class="ge-picker-search" placeholder="Search..." autocomplete="off"><div class="ge-picker-options"><label data-all-option="1"><input type="checkbox" value="${allKey}"><span>All</span></label>${list.map(v=>`<label data-label="${esc(v.toLowerCase())}"><input type="checkbox" value="${esc(v)}" ${chosen.has(v)?'checked':''}><span>${esc(v)}</span></label>`).join('')||'<div class="ge-picker-empty">No matching data found.</div>'}</div><div class="ge-picker-actions"><button type="button" data-picker-clear>Clear</button><button type="button" data-picker-cancel>Cancel</button><button type="button" class="primary" data-picker-ok>Apply</button></div></div>`;
+ const summary=()=>{const vals=labels(),max=3;if(!vals.length)return 'Select';const shown=vals.slice(0,max).map(display);return shown.join(', ')+(vals.length>max?` +${vals.length-max}`:'')};
+ root.innerHTML=`<div class="ge-picker-field" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="${esc(root.getAttribute('aria-labelledby')||'')}" tabindex="0"><span>${esc(summary())}</span><span class="ge-picker-caret" aria-hidden="true"></span></div><div class="ge-picker-pop"><input class="ge-picker-search" placeholder="Search..." autocomplete="off"><div class="ge-picker-options"><label data-all-option="1"><input type="checkbox" value="${allKey}"><span>All</span></label>${list.map(v=>`<label data-label="${esc(display(v).toLowerCase())}"><input type="checkbox" value="${esc(v)}" ${chosen.has(v)?'checked':''}><span>${esc(display(v))}</span></label>`).join('')||'<div class="ge-picker-empty">No matching data found.</div>'}</div><div class="ge-picker-actions"><button type="button" data-picker-clear>Clear</button><button type="button" data-picker-cancel>Cancel</button><button type="button" class="primary" data-picker-ok>Apply</button></div></div>`;
  const trigger=root.querySelector('.ge-picker-field'),pop=root.querySelector('.ge-picker-pop'),search=root.querySelector('.ge-picker-search'),all=root.querySelector('[data-all-option] input');
  const optionInputs=()=>[...root.querySelectorAll('.ge-picker-options input[type="checkbox"]')].filter(x=>x.value!==allKey);
- const syncAll=()=>{const opts=optionInputs(),checked=opts.filter(x=>x.checked).length;all.checked=opts.length>0&&checked===opts.length;all.indeterminate=checked>0&&checked<opts.length};
+ const selectable=()=>optionInputs().filter(x=>x.value!==exclusive);
+ const syncAll=()=>{const opts=selectable(),checked=opts.filter(x=>x.checked).length;all.checked=opts.length>0&&checked===opts.length;all.indeterminate=checked>0&&checked<opts.length};
  const renderSummary=()=>{trigger.querySelector('span').textContent=summary();syncAll()};
  const close=()=>{pop.classList.remove('show');trigger.setAttribute('aria-expanded','false');search.value='';root.querySelectorAll('.ge-picker-options label').forEach(l=>l.hidden=false)};
- const toggle=()=>{document.querySelectorAll('.ge-picker-pop.show').forEach(x=>x!==pop&&x.classList.remove('show'));pop.classList.toggle('show');trigger.setAttribute('aria-expanded',pop.classList.contains('show')?'true':'false');if(pop.classList.contains('show')){syncAll();setTimeout(()=>search.focus(),0)}};
+ const toggle=()=>{document.querySelectorAll('.ge-picker-pop.show').forEach(x=>x!==pop&&x.classList.remove('show'));pop.classList.toggle('show');trigger.setAttribute('aria-expanded',pop.classList.contains('show')?'true':'false');if(pop.classList.contains('show')){const committed=new Set(labels());optionInputs().forEach(x=>x.checked=committed.has(x.value));search.value='';root.querySelectorAll('.ge-picker-options label').forEach(l=>l.hidden=false);syncAll();setTimeout(()=>search.focus(),0)}};
  trigger.onclick=toggle;trigger.onkeydown=e=>{if(e.key==='Enter'||e.key===' '||e.key==='ArrowDown'){e.preventDefault();toggle()}else if(e.key==='Escape')close()};
  search.oninput=()=>{const q=search.value.trim().toLowerCase();root.querySelectorAll('.ge-picker-options label').forEach(l=>{if(l.hasAttribute('data-all-option')){l.hidden=false;return}l.hidden=!!q&&!l.dataset.label.includes(q)})};
- all.onchange=()=>{const check=all.checked;optionInputs().forEach(x=>x.checked=check);syncAll()};
+ all.onchange=()=>{const check=all.checked;optionInputs().forEach(x=>x.checked=check&&x.value!==exclusive);syncAll()};
+ optionInputs().forEach(input=>input.onchange=()=>{if(input.checked&&exclusive){if(input.value===exclusive)optionInputs().filter(x=>x!==input).forEach(x=>x.checked=false);else optionInputs().filter(x=>x.value===exclusive).forEach(x=>x.checked=false)}syncAll()});
  root.querySelector('[data-picker-clear]').onclick=()=>{optionInputs().forEach(x=>x.checked=false);all.checked=false;all.indeterminate=false};
  root.querySelector('[data-picker-cancel]').onclick=close;
  root.querySelector('[data-picker-ok]').onclick=()=>{const vals=optionInputs().filter(x=>x.checked).map(x=>x.value);root.dataset.values=JSON.stringify(vals);renderSummary();close()};
  syncAll();renderSummary();
 }
 function picked(id){try{return JSON.parse(document.getElementById(id)?.dataset.values||'[]')}catch{return []}}
+window.GEFormPicker={mount:picker,values:picked};
 /* Historical PIC source label 'Pilih akun User & Access' remains a regression-contract identifier; rendered label is English. */
 function fillPic(selectId,freeId,row={}){const el=document.getElementById(selectId);if(!el)return;el.innerHTML='<option value="">Select user account</option>'+users().map(u=>`<option value="${esc(ukey(u))}">${esc(ulabel(u))}</option>`).join('');el.value=row.picUserId||'';const free=document.getElementById(freeId);if(free)free.value=row.picUserId?'':(row.pic||'')}
 function assignment(kind,refId,title,userId,dueDate){

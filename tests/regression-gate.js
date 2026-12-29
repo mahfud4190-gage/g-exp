@@ -29,7 +29,7 @@ if(!failed){const result=spawnSync(process.execPath,['tests/lounge-visitor-budge
 if(!failed){const result=spawnSync(process.execPath,['tests/gexp-budget-network-regression-contract.js'],{cwd:root,stdio:'inherit',env:process.env});if(result.status!==0){failed++;process.exitCode=1;console.error('REGRESSION_GATE_FAIL gexp-budget-network-regression-contract.js');}}
 
 // Verify the register-first finance and consolidated Network workflows alongside existing contracts.
-for(const name of ['budget-network-layout-ownership-contract.js','budget-network-runtime-contract.js','budget-workbook-import-contract.js','budget-relationship-contract.js','network-calendar-regression-contract.js','unified-operational-calendar-contract.js','activity-network-rev05-contract.js']){
+for(const name of ['budget-network-layout-ownership-contract.js','budget-network-runtime-contract.js','budget-workbook-import-contract.js','budget-relationship-contract.js','network-calendar-regression-contract.js','unified-operational-calendar-contract.js','activity-network-rev05-contract.js','activity-editor-rev06-contract.js']){
   if(failed)break;
   const result=spawnSync(process.execPath,['tests/'+name],{cwd:root,stdio:'inherit',env:process.env});
   if(result.status!==0){failed++;process.exitCode=1;console.error('REGRESSION_GATE_FAIL '+name);}
