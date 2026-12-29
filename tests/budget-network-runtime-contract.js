@@ -53,7 +53,7 @@ const n=sandbox.window.test;n.buildIndex();
 assert.equal(n.selectedRows().join(','),'AMQ,CGK,DPS');
 assert.match(n.detailRows('CGK',true),/No records in this period/);
 assert.match(n.detailRows('AMQ',true),/PKS-1/);
-assert.match(n.compactCell('agreement','AMQ'),/2027-12-31/);
+assert.match(n.compactCell('agreement','AMQ'),/Need Validation/);assert.match(n.compactCell('agreement','AMQ'),/2027-12-31/);
 n.state.region='West';assert.equal(n.selectedRows().join(','),'CGK,DPS');n.state.region='all';
 n.state.period='single';n.state.from=2028;assert.equal(n.categoryRows('fra','AMQ').length,0);n.state.period='all';
 assert.equal(n.categoryRows('fra','DPS').length,2);

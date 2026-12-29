@@ -14,7 +14,7 @@ assert(network.includes('data-create-fra'),'HO editor must offer FRA draft creat
 assert(network.includes("action:'CREATE'"),'FRA must use the canonical server-validated update gateway');
 assert(network.includes("action:'UPDATE'"),'Record changes must use existing canonical server gateway');
 assert(network.includes('data-table-manual=\"true\"'),'Network table must retain all stations without generic 10-row pagination');
-assert(network.includes('state.expandedStation=state.expandedStation===code?null:code'),'Station drilldown must expand locally without narrowing the all-BO filter');
+assert(network.includes('state.expandedStation=state.expandedStation===code&&state.expandedCategory===cat&&state.expandedSub===sub?null:code'),'Station drilldown must expand locally without narrowing the all-BO filter');
 assert(network.includes('displayGroups.map(([category])=>detailTable(category,code,editor))'),'Expanded BO detail must include every domain without a category selector');
 assert(network.includes('data-expand=')&&network.includes('aria-expanded'),'Network table must support accessible expandable BO rows');
 assert(!network.includes('geNcCategory'),'Network must not require category switching for consolidated information');

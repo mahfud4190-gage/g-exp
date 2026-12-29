@@ -66,8 +66,7 @@ function projectEvents(){
 }
 window.GEUnifiedCalendar={projectEvents,isoDate,stations,isFRA,catalogue:catalogue.map(x=>({collection:x.collection,type:x.type,dateFields:x.date.slice()}))};
 if(typeof window.geCalAllEventsV2533!=='function')return;
-const baseAll=window.geCalAllEventsV2533;
-window.geCalAllEventsV2533=function(){return [...baseAll(),...projectEvents()]};
+// Unified projections are consumed directly by the canonical event reader.
 const baseBuild=window.geCalBuildFiltersV2533;
 let stationFromLinkApplied=false;
 window.geCalBuildFiltersV2533=function(){
@@ -82,7 +81,7 @@ window.geCalBuildFiltersV2533=function(){
   if(typeof window.geRefreshSearchableFilterV245==='function')window.geRefreshSearchableFilterV245(control);
  }
  const station=document.getElementById('geCalStationV252');
- if(station&&!stationFromLinkApplied){const query=new URLSearchParams(location.search),value=keyStation(query.get('station'));if(value&&Array.from(station.options).some(o=>o.value===value)){station.value=value;stationFromLinkApplied=true;}}
+ if(station&&!stationFromLinkApplied){const query=new URLSearchParams(location.search),value=keyStation(query.get('station'));if(value&&Array.from(station.options).some(o=>o.value===value)){station.value=value;if(window.geActivityQuery)window.geActivityQuery.station=value;stationFromLinkApplied=true;}}
 };
 const baseRender=window.geCalRenderV2533;
 const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];

@@ -14,9 +14,17 @@ const domains={
  capability:{label:'Capability',collection:'stationCapabilities',name:r=>r.name||r.title||r.capabilityId,ref:r=>r.id,period:r=>r.reportingPeriod,fields:{availability:'Availability',condition:'Condition',remarks:'Remarks'}},
  monitoring:{label:'Monitoring & Assessment',sources:['monitoringAssessments','monitoringWorks'],name:r=>r.title||r.name||r.assessmentName,ref:r=>r.id,period:r=>r.dueDate||r.scheduledDate,fields:{remarks:'Remarks',dueDate:'Due Date'}},
  initiative:{label:'Initiatives & Milestones',collection:'initiatives',name:r=>r.name||r.title,ref:r=>r.initiativeCode||r.code,period:r=>r.dueDate||r.endDate,fields:{}},
+ tor:{label:'TOR',collection:'documents',name:r=>r.title||r.name,ref:r=>r.documentNumber,period:r=>r.endDate||r.dueDate,fields:{}},
+ documents:{label:'Other Documents',collection:'documents',name:r=>r.title||r.name,ref:r=>r.documentNumber,period:r=>r.endDate||r.dueDate,fields:{}},
+ premises:{label:'Premises',collection:'stationCapabilities',name:r=>r.name||r.title||r.capabilityId,ref:r=>r.id,period:r=>r.reportingPeriod,fields:{}},
+ process:{label:'Process',collection:'stationCapabilities',name:r=>r.name||r.title||r.capabilityId,ref:r=>r.id,period:r=>r.reportingPeriod,fields:{}},
+ skyteam:{label:'SkyTeam',collection:'stationCapabilities',name:r=>r.name||r.title||r.capabilityId,ref:r=>r.id,period:r=>r.reportingPeriod,fields:{}},
+ skytrax:{label:'Skytrax',collection:'stationCapabilities',name:r=>r.name||r.title||r.capabilityId,ref:r=>r.id,period:r=>r.reportingPeriod,fields:{}},
+ measurement:{label:'Measurement',collection:'customerExperience',name:r=>r.name||r.title||r.metric,ref:r=>r.id,period:r=>r.reportingPeriod,fields:{}},
+ activities:{label:'Activities',collection:'events',name:r=>r.title,ref:r=>r.id,period:r=>r.endDate||r.date,fields:{}},
  budget:{label:'Budget & Financial',collection:null,name:r=>r.name,ref:r=>r.id,period:r=>'',fields:{}}
 };
-const keys=[...new Set(Object.values(domains).flatMap(d=>d.collection?[d.collection]:d.sources||[]).filter(Boolean))];
+const keys=[...new Set(Object.values(domains).flatMap(d=>d.collection?[d.collection]:d.sources||[]).filter(Boolean)), 'requirementMatrix'];
 const arr=x=>Array.isArray(x)?x:[];
 const val=x=>String(x??'').trim();
 const esc=x=>val(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -25,20 +33,28 @@ const stations=r=>[r.stationCode,r.station,r.airport,r.airportCode,r.relatedAirp
 const fra=r=>/\bFRA\b|FINANCIAL REALIZATION APPROVAL|FUND REALIZATION/i.test([r.documentType,r.category,r.type,r.documentCategory,r.requestType,r.kind].join(' '));
 const agreement=r=>/AGREEMENT|CONTRACT|PKS|ADDENDUM|AMENDMENT/i.test([r.documentType,r.category,r.type,r.title,r.name].join(' '));
 const asDate=x=>/^\d{4}-\d{2}-\d{2}/.test(val(x))?val(x).slice(0,10):'';
-const years=r=>[r.budgetYear,r.fiscalYear,r.year,r.utilizationStartDate,r.utilizationEndDate,r.effectiveFrom,r.effectiveTo,r.startDate,r.endDate,r.contractStart,r.contractEnd,r.until,r.end,r.dueDate,r.scheduledDate,r.inspectionDueDate,r.maintenanceDueDate,r.reportingPeriod].map(x=>{const m=val(x).match(/\b(20\d\d)\b/);return m?Number(m[1]):null}).filter(Boolean);
+const years=r=>[r.budgetYear,r.fiscalYear,r.year,r.utilizationStartDate,r.utilizationEndDate,r.effectiveFrom,r.effectiveTo,r.startDate,r.endDate,r.contractStart,r.contractEnd,r.until,r.end,r.dueDate,r.scheduledDate,r.inspectionDueDate,r.maintenanceDueDate,r.reportingPeriod,r.date].map(x=>{const m=val(x).match(/\b(20\d\d)\b/);return m?Number(m[1]):null}).filter(Boolean);
 const periodMatch=(r,mode,from,to)=>{if(mode==='all')return true;const ys=years(r);if(!ys.length)return false;const a=Math.min(...ys),b=Math.max(...ys);return a<=to&&b>=from};
-const state={category:'overview',expandedStation:null,region:'all',station:'all',period:'all',from:new Date().getFullYear(),to:new Date().getFullYear(),q:'',busy:false,editMode:false};
+const state={category:'overview',expandedStation:null,expandedCategory:null,expandedHeaders:new Set(),region:'all',station:'all',period:'all',from:new Date().getFullYear(),to:new Date().getFullYear(),q:'',busy:false,editMode:false};
 const permitted=()=>['super admin','superadmin','super administrator','management','head office','ge team','ground experience team'].includes(val((window.gxGetSession?.()||{}).role).toLowerCase());
 const isEditor=()=>{const s=window.gxGetSession?.()||{},role=val(s.role).toLowerCase(),level=val(s.accessLevel).toLowerCase();return ['super admin','superadmin','super administrator'].includes(role)||(['head office','ge team','ground experience team'].includes(role)&&level==='admin')};
 function networkStations(){try{return window.GEStation360?.network360?.()||[]}catch{return []}}
-const sourcePage=category=>({fra:'planning-documents-hub',agreement:'service-provider',personnel:'capability-classification',equipment:'station-resources',sky:'service-experience',capability:'capability-classification',monitoring:'monitoring-assessment',initiative:'inisiatif',budget:'budget-cost'})[category]||'airport-experience';
+const sourcePage=category=>({tor:'planning-documents-hub',documents:'planning-documents-hub',premises:'capability-classification',process:'capability-classification',skyteam:'capability-classification',skytrax:'capability-classification',measurement:'customer-experience',activities:'calendar',fra:'planning-documents-hub',agreement:'service-provider',personnel:'capability-classification',equipment:'station-resources',sky:'service-experience',capability:'capability-classification',monitoring:'monitoring-assessment',initiative:'inisiatif',budget:'budget-cost'})[category]||'airport-experience';
 const select=(id,options,current)=>`<select class="ge-input" id="${id}">${options.map(([v,t])=>`<option value="${esc(v)}" ${String(v)===String(current)?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
 function fieldInput(key,label,value){const isDate=/date$/i.test(key),numeric=/^(quantity|headcount|budgetYear)$/.test(key);return `<label>${esc(label)}<input class="ge-input" name="${esc(key)}" type="${isDate?'date':numeric?'number':'text'}" ${numeric?'min="0"':''} value="${esc(value??'')}" /></label>`}
 const displayGroups=[
- ['fra','FRA'],['agreement','PKS / Agreements'],['personnel','Human Resources'],
- ['equipment','Equipment'],['sky','Sky Priority'],['capability','Capability'],
- ['monitoring','Monitoring & Assessment'],['initiative','Initiatives & Milestones']
+ ['fra','FRA'],['tor','TOR'],['agreement','PKS'],['documents','Documents'],['premises','Premises'],['process','Process'],['personnel','People'],['equipment','Equipment'],['sky','Sky Priority'],['skyteam','SkyTeam'],['skytrax','Skytrax'],['capability','Capability'],['monitoring','Monitoring'],['measurement','Measurement'],['initiative','Initiatives'],['activities','Activities']
 ];
+const tor=r=>/\bTOR\b|TERMS OF REFERENCE/i.test([r.documentType,r.type,r.documentCategory].join(' '));
+const documentType=r=>val(r.documentType||r.documentCategory||r.type)||'Unclassified';
+function subgroups(category){
+ const rows=[...byStation.keys()].flatMap(code=>categoryRows(category,code));
+ if(category==='documents')return [...new Set(rows.map(x=>documentType(x.record)))].sort();
+ if(category==='activities')return [...new Set(rows.map(x=>val(x.record.activityCategory||x.record.category)||'Unclassified'))].sort();
+ if(['premises','process','personnel','sky','skyteam','skytrax'].includes(category))return [...new Set(rows.map(x=>val(x.record.touchpoint||x.record.journeyStage)).filter(Boolean))].sort();
+ return [];
+}
+function subgroupOf(category,r){return category==='documents'?documentType(r):category==='activities'?(val(r.activityCategory||r.category)||'Unclassified'):val(r.touchpoint||r.journeyStage)}
 function networkCodes(){
  // Same canonical airport/station master as the Airport Experience Network list and map.
  // Do not derive additional BO rows from free-text operational records.
@@ -64,6 +80,10 @@ function buildIndex(){
    const d=domains[category];
    for(const collection of d.sources||[d.collection])for(const record of arr(data[collection])){
      if(category==='fra'&&!fra(record))continue;
+     if(category==='tor'&&(!tor(record)||fra(record)))continue;
+     if(category==='documents'&&(fra(record)||tor(record)||agreement(record)))continue;
+     if(['premises','process','skyteam','skytrax'].includes(category)&&val(record.controlCategoryId).toLowerCase()!==category)continue;
+     if(category==='capability'&&['premises','process','skyteam','skytrax'].includes(val(record.controlCategoryId).toLowerCase()))continue;
      if(category==='agreement'&&collection==='documents'&&(!agreement(record)||fra(record)))continue;
      const codes=[...new Set(stations(record))];
      for(const code of codes){
@@ -88,7 +108,7 @@ function selectedRows(){
 }
 function reference(x){
  const d=domains[x.category],r=x.record;
- const text=val(['fra','agreement','initiative'].includes(x.category)?d.ref(r):'');
+ const text=val(['fra','agreement','initiative','tor','documents'].includes(x.category)?d.ref(r):'');
  return text===val(r.id)||/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(text)?'':text;
 }
 function statusOf(x){
@@ -117,19 +137,15 @@ function risk(x){
  if(Date.parse(end)-Date.parse(today)<=30*86400000)return 'Due soon';
  return '';
 }
-function compactCell(category,code){
- const group=categoryRows(category,code);
- if(!group.length)return '<td class="gx-missing">—</td>';
- const primary=group.slice().sort((a,b)=>Number(!!risk(b))-Number(!!risk(a))||String(asDate(due(a))||'Z').localeCompare(asDate(due(b))||'Z'))[0];
- const text=[...new Set(group.map(x=>{
-   const value=detailValue(x),status=statusOf(x),date=asDate(due(x));
-   if(category==='agreement')return date||value||status||domains[category].name(x.record);
-   if(category==='fra')return status||value||due(x)||domains[category].name(x.record);
-   return [value,status].filter(Boolean).join(' · ')||domains[category].name(x.record);
- }).filter(Boolean))];
- const alert=risk(primary);
- const lead=alert&&category==='agreement'&&asDate(due(primary))?alert+' · '+asDate(due(primary)):alert||text[0]||'Review';
- return `<td><button type="button" class="gx-link ${alert?'gx-alert':''}" data-inspect="${code}" title="${esc(group.map(summaryText).join('\n'))}">${esc(lead)}${text.length>1?' …':''}</button></td>`;
+function compactCell(category,code,sub=''){
+ const group=categoryRows(category,code).filter(x=>!sub||subgroupOf(category,x.record)===sub);
+ const master=window.GEStore.get().requirementMatrix;
+ const result=window.GERequirementEngine?.evaluateControl(master,roster.get(code),code,sub?category+':'+sub:category,group)||{state:group.length?'Need Validation':'No Data'};
+ const periodValid=state.period==='all';
+ const label=result.state==='Verified'&&periodValid?result.completed+'/'+result.required:result.state==='Verified'?'Need Validation':result.state;
+ const title=group.map(summaryText).join('\n');
+ const alerts=group.some(x=>risk(x));
+ return '<td><button class="gx-link '+(alerts?'gx-alert':'')+'" data-inspect="'+code+'" data-category="'+esc(category)+'" data-sub="'+esc(sub)+'" title="'+esc(title)+'">'+esc(label)+'</button></td>';
 }
 function editableFields(x){
  const status=val(x.record.status||statusOf(x)).toLowerCase();
@@ -138,9 +154,9 @@ function editableFields(x){
  if(x.category==='fra'&&status!=='draft'){delete fields.utilizationStartDate;delete fields.utilizationEndDate}
  return fields;
 }
-function detailTable(category,code,editor){
+function detailTable(category,code,editor,sub=''){
  const d=domains[category];
- return categoryRows(category,code).map(x=>{
+ return categoryRows(category,code).filter(x=>!sub||subgroupOf(category,x.record)===sub).map(x=>{
    const r=x.record,k=esc(x.key),fields=editableFields(x),draft=pending.get(x.key);
    const edit=editor&&Object.keys(fields).length?`<button class="gx-link" data-edit="${k}">${draft?'Undo':'Edit'}</button>`:'';
    const form=draft&&editor&&Object.keys(fields).length?`<tr><td colspan="7"><div class="ge-nc-edit-fields">${Object.entries(fields).map(([key,label])=>fieldInput(key,label,draft.changes[key]??r[key]??'')).join('')}</div></td></tr>`:'';
@@ -159,7 +175,7 @@ const detailHead='<colgroup><col style="width:7%"><col style="width:15%"><col st
 function render(){
  const host=$(hostId);if(!host||host!==activeHost||!permitted())return;
  const editor=isEditor(),overview=state.category==='overview',codes=selectedRows();
- const old=host.classList.contains('gx-focus')?(host.querySelector('.gx-sheet')?.scrollTop||0):0;
+ const old=host.querySelector('.gx-sheet')?.scrollTop||0,left=host.querySelector('.gx-sheet')?.scrollLeft||0;
  const all=[...byStation.keys()],regions=[...new Set(all.map(regionOf).filter(Boolean))].sort();
  const filters=`<div class="gx-tools gx-filter">
  <input id="geNcSearch" type="search" placeholder="Search BO, service or reference" aria-label="Search network" value="${esc(state.q)}">
@@ -174,18 +190,22 @@ function render(){
      if(Object.keys(editableFields(x)).length&&!pending.has(x.key))pending.set(x.key,{x,changes:{}});
    }
  }
+ const columns=displayGroups.flatMap(([cat,label])=>[[cat,label,''],...(state.expandedHeaders.has(cat)?subgroups(cat).map(sub=>[cat,sub,sub]):[])]);
  const rows=codes.map(code=>{
    if(!overview)return detailRows(code,editor);
    const expanded=state.expandedStation===code;
-   return `<tr class="ge-nc-station-row"><th scope="row"><button type="button" class="gx-link" data-expand="${code}" title="${esc(regionOf(code))}" aria-expanded="${expanded}">${expanded?'−':'+'} ${code}</button></th>${displayGroups.map(([cat])=>compactCell(cat,code)).join('')}</tr>${expanded?`<tr><td colspan="9"><table data-table-manual="true">${detailHead}<tbody>${detailRows(code,editor)}</tbody></table></td></tr>`:''}`;
+   const issues=[...new Set(displayGroups.flatMap(([cat])=>categoryRows(cat,code).map(x=>risk(x)).filter(Boolean)))];
+   return `<tr class="ge-nc-station-row"><th scope="row"><button type="button" class="gx-link" data-expand="${code}" aria-expanded="${expanded}">${expanded?'−':'+'} ${code}</button></th>${columns.map(([cat,,sub])=>compactCell(cat,code,sub)).join('')}<td>${esc(issues.join(' · ')||'—')}</td></tr>`;
  }).join('');
- const headings=overview?'<thead><tr><th>BO</th><th>FRA</th><th>PKS / Expiry</th><th>Staff</th><th>Equipment</th><th>Sky Priority</th><th>Capability</th><th>Monitoring</th><th>Initiatives</th></tr></thead>':detailHead;
+ const headings=overview?`<thead><tr><th>BO</th>${columns.map(([cat,label,sub])=>`<th>${sub?esc(label):`<button class="gx-link" data-header="${cat}" aria-expanded="${state.expandedHeaders.has(cat)}">${esc(label)}${subgroups(cat).length?(state.expandedHeaders.has(cat)?' −':' +'):''}</button>`}</th>`).join('')}<th>Remarks</th></tr></thead>`:detailHead;
+ const selected=state.expandedStation,cat=state.expandedCategory,sub=state.expandedSub||'';
+ const panel=overview&&selected&&codes.includes(selected)?`<section class="gx-matrix-panel"><div class="gx-tools"><h2>${selected} · ${esc(cat?domains[cat].label+(sub?' / '+sub:''):'All Records')}</h2>${editor&&cat==='fra'?'<button class="ge-btn compact" data-create-fra="'+selected+'">Add FRA</button>':''}<button class="ge-btn compact" data-close-panel>Close</button></div><div class="gx-sheet"><table data-table-manual="true">${detailHead}<tbody>${cat?detailTable(cat,selected,editor,sub)||'<tr><td colspan="7">No matching source records.</td></tr>':detailRows(selected,editor)}</tbody></table></div></section>`:'';
  host.innerHTML=`<div class="ge-nc-content"><div class="gx-tools"><h2>All Branch Offices</h2><button id="gxView" class="ge-btn">${overview?'All Records':'BO Matrix'}</button>
  <button id="gxMap" class="ge-btn">Map</button><button id="gxFocus" class="ge-btn" aria-pressed="${host.classList.contains('gx-focus')}">${host.classList.contains('gx-focus')?'Exit Focus':'Focus View'}</button>
  ${editor?`<button class="ge-btn" id="gxEditMode" aria-pressed="${state.editMode}">${state.editMode?'Close Edit Mode':'Edit Rows'}</button><button class="ge-btn primary" id="gxSave" disabled>Review Changes</button>`:'<span>Read only</span>'}</div>
- ${filters}<div class="gx-tools gx-note"><span>${codes.length} of ${all.length} BOs · ${overview?'Select a BO to expand · — No matching record · … Multiple values':'All categories · One row per source record'}</span><span role="status" id="geNcStatus">${esc(notice)}</span></div>
- <div class="gx-sheet"><table data-table-manual="true">${headings}<tbody>${rows||`<tr><td colspan="${overview?9:7}">No matching Branch Offices.</td></tr>`}</tbody></table></div></div>`;
- const sheet=host.querySelector('.gx-sheet');sheet.scrollTop=old;
+ ${filters}<div class="gx-tools gx-note"><span>${codes.length} of ${all.length} BOs · ${overview?'Select a cell for source records · ratios require validated applicability':'All categories · One row per source record'}</span><span role="status" id="geNcStatus">${esc(notice)}</span></div>
+ <div class="gx-matrix-layout ${panel?'gx-has-panel':''}"><div class="gx-sheet ${overview?'gx-matrix-sheet':'gx-records-sheet'}"><table data-table-manual="true">${headings}<tbody>${rows||`<tr><td colspan="${overview?columns.length+2:7}">No matching Branch Offices.</td></tr>`}</tbody></table></div>${panel}</div></div>`;
+ const sheet=host.querySelector('.gx-sheet');sheet.scrollTop=old;sheet.scrollLeft=left;
  const bind=(id,key)=>{$(id).onchange=e=>{state[key]=e.target.value;notice='';render()}};
  bind('geNcStation','station');bind('geNcRegion','region');bind('geNcPeriod','period');
  for(const [id,k] of [['geNcStation','Branch Office'],['geNcRegion','Region'],['geNcPeriod','Period']])$(id).setAttribute('aria-label',k);
@@ -199,10 +219,12 @@ function render(){
  $('gxView').onclick=()=>{state.category=overview?'records':'overview';sheet.scrollTop=0;render()};
  $('gxFocus').onclick=()=>{host.classList.toggle('gx-focus');render()};
  $('gxMap').onclick=()=>{host.classList.remove('gx-focus');render();$('interactiveMap')?.scrollIntoView({block:'center'})};
- sheet.onclick=e=>{
+ host.querySelector('.ge-nc-content').onclick=e=>{
    const btn=e.target.closest('button');if(!btn||state.busy)return;
+   if(btn.hasAttribute('data-close-panel')){state.expandedStation=null;render();return}
+   if(btn.dataset.header){const cat=btn.dataset.header;if(state.expandedHeaders.has(cat))state.expandedHeaders.delete(cat);else state.expandedHeaders.add(cat);render();return}
    const code=btn.dataset.expand||btn.dataset.inspect;
-   if(code){state.expandedStation=state.expandedStation===code?null:code;render();host.querySelector('[data-expand="'+code+'"]')?.scrollIntoView({block:'nearest'});return}
+   if(code){const cat=btn.dataset.category||null,sub=btn.dataset.sub||'';state.expandedStation=state.expandedStation===code&&state.expandedCategory===cat&&state.expandedSub===sub?null:code;state.expandedCategory=cat;state.expandedSub=sub;render();return}
    if(!editor)return;
    if(btn.dataset.undo){pending.delete(btn.dataset.undo);notice='';render();return}
    if(btn.dataset.createFra){openFRA(btn.dataset.createFra);return}
@@ -212,7 +234,7 @@ function render(){
      render();
    }
  };
- sheet.oninput=e=>{
+ host.querySelector('.ge-nc-content').oninput=e=>{
    const input=e.target,prev=input.closest('tr')?.previousElementSibling,draft=pending.get(prev?.dataset.record);
    if(!draft||!Object.hasOwn(editableFields(draft.x),input.name))return;
    const old=draft.x.record[input.name]??'';
@@ -309,7 +331,7 @@ async function init(){
  const host=$(hostId);if(!host||host.dataset.mounted)return;
  if(!permitted()){host.remove();return}
  activeHost=host;pending.clear();notice='';host.dataset.mounted='1';
- Object.assign(state,{category:'overview',expandedStation:null,station:'all',region:'all',period:'all',q:'',editMode:false});
+ Object.assign(state,{category:'overview',expandedStation:null,expandedCategory:null,expandedHeaders:new Set(),station:'all',region:'all',period:'all',q:'',editMode:false});
  const legacy=$('gxLegacyNetwork');
  host.innerHTML='<p>Loading network data…</p>';
  try{

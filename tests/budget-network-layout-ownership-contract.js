@@ -24,7 +24,7 @@ assert(src.includes('if(legacy)legacy.hidden=true'));
 assert(src.includes('if(legacy)legacy.hidden=false'));
 const css=read('assets/portal.css');
 assert(css.includes('#cleanPageOutlet #gxLegacyNetwork[hidden]{display:none}'));
-assert(css.includes('.ge-network-management:not(.gx-focus) .gx-sheet{max-height:none;overflow:visible;'));
+assert(css.includes('.ge-network-management:not(.gx-focus) .gx-records-sheet{max-height:none;overflow:visible;'));
 assert(css.includes('.gx-sheet table{overflow:visible;'));
 assert(css.includes('.gx-dialog:not([open]){display:none}'));
 assert(css.includes('.gx-dialog-footer{flex:0 0 auto;display:flex'));
@@ -66,4 +66,5 @@ assert(!presentation.includes('function classifyTable(')&&!presentation.includes
 assert(tableRuntime.indexOf('if(manual){geTableActionCells')<tableRuntime.indexOf('  classifyTable(table);'));
 assert.equal((ui.match(/new MutationObserver/g)||[]).length,1);
 assert(!css.includes('!important')&&!shared.includes('!important'));
+assert(css.includes('.gx-matrix-sheet>table{table-layout:auto'));
 console.log('BUDGET_NETWORK_LAYOUT_OWNERSHIP_PASS native owner, legacy promotion, all dialog headers, footer, map order, common typography');

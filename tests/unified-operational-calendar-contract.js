@@ -28,7 +28,7 @@ function env(session={role:'Management'}){
  const mockDocument={readyState:'loading',addEventListener:()=>{},getElementById:()=>null,querySelector:()=>null};
  const ctx={window:mockWindow,document:mockDocument,console,location:{search:''},Date,URLSearchParams,encodeURIComponent,Set,Array};
  vm.runInNewContext(js,ctx,{filename:'calendar-unified.js'});
- return {data:state,api:mockWindow.GEUnifiedCalendar,events:()=>mockWindow.geCalAllEventsV2533()};
+ return {data:state,api:mockWindow.GEUnifiedCalendar,events:()=>[...mockWindow.geCalAllEventsV2533(),...mockWindow.GEUnifiedCalendar.projectEvents()]};
 }
 test('FRA expiry uses utilization date not PKS end or fiscal year',()=>{
  const e=env().events().filter(r=>r.eventType==='fra');assert.equal(e.length,2);assert(e.every(r=>r.date==='2027-01-31'));
