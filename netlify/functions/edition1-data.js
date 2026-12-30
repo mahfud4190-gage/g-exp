@@ -2,7 +2,7 @@
 const { bad, ok, bearer, firebase } = require('./_firebase');
 const { FieldValue } = require('firebase-admin/firestore');
 const {canChangeReadState,isInboxRecipient} = require('./inbox-policy');
-const {prepareActivityPlan,validateActivityDependencies}=require('./activity-plan-history');
+const {prepareActivityPlan,validateActivityDependencies,prepareProjectSchedule,recordSourceProjectSchedule}=require('./activity-plan-history');
 
 const COLLECTIONS = new Set([
   'airports','initiatives','news','touchpoints','documents','projectEvents','loungePurchases','loungeVisitors','flightSchedule',
@@ -211,7 +211,7 @@ async function writeOne(db,actor,collection,action,id,raw,{initiativeImport=fals
     if(collection==='projectEvents'){const dependents=await transaction.get(dataQuery(db,'projectEvents').where('dependencyIds','array-contains',ref.id));if(!dependents.empty)throw Object.assign(new Error('Remove dependent activity links before deleting.'),{statusCode:409,code:'PLAN_DEPENDENCY_CONFLICT'});}
     transaction.delete(ref);
     transaction.set(db.collection('portalMetadata').doc('cacheState'),{version:FieldValue.increment(1),updatedAt:FieldValue.serverTimestamp(),lastCollection:collection},{merge:true});
-    transaction.set(dataQuery(db,'auditLogs').doc(),{actorId:actor.id,actorRole:actor.role,name:actor.name||actor.username||actor.email||actor.id,username:actor.username||actor.email||'',module:collection,object:ref.id,detail:`${collection} ${action.toLowerCase()}`,...(collection==='projectEvents'?{deletedActivity:{title:prev.title||'',planHistory:prev.planHistory||[],scheduleBaseline:prev.scheduleBaseline||null}}:{}),targetType:`EDITION1_${collection.toUpperCase()}`,targetId:ref.id,action:'Delete',timestamp:FieldValue.serverTimestamp(),result:'SUCCESS'});
+    transaction.set(dataQuery(db,'auditLogs').doc(),{actorId:actor.id,actorRole:actor.role,name:actor.name||actor.username||actor.email||actor.id,username:actor.username||actor.email||'',module:collection,object:ref.id,detail:`${collection} ${action.toLowerCase()}`,...(collection==='projectEvents'?{deletedActivity:{title:prev.title||'',planHistory:prev.planHistory||[],scheduleBaseline:prev.scheduleBaseline||null}}:collection==='initiatives'?{deletedProjectPlan:{name:prev.name||'',projectPlanHistory:prev.projectPlanHistory||[],projectPlanBaseline:prev.projectPlanBaseline||null}}:{}),targetType:`EDITION1_${collection.toUpperCase()}`,targetId:ref.id,action:'Delete',timestamp:FieldValue.serverTimestamp(),result:'SUCCESS'});
     return {id:ref.id,deleted:true};
   });
   const data=cleanData(raw); const existing=await ref.get(); const prev=existing.exists?existing.data()||{}:{};
@@ -325,6 +325,20 @@ async function writeOne(db,actor,collection,action,id,raw,{initiativeImport=fals
   }
   if(isExternalActor(actor) && existing.exists && !ownsRecord(actor,prev)) throw Object.assign(new Error('External users can only update their own records.'),{statusCode:403,code:'OWNERSHIP_FORBIDDEN'});
   if(!isExternalActor(actor) && existing.exists && collection!=='inbox' && !inScope(actor,prev)) throw Object.assign(new Error('Record outside account scope.'),{statusCode:403,code:'SCOPE_FORBIDDEN'});
+  if(collection==='initiatives'&&data.projectScheduleRequest){
+    if(action!=='UPDATE'||!existing.exists||isExternalActor(actor)||!(actor.role==='Super Admin'||isOperationalAdmin(actor)))throw Object.assign(new Error('Only an authorized administrator may reschedule initiatives.'),{statusCode:403,code:'FORBIDDEN'});
+    await db.runTransaction(async tx=>{
+      const current=await tx.get(ref);
+      if(!current.exists||!current.updateTime.isEqual(existing.updateTime))throw Object.assign(new Error('Project changed. Refresh and retry.'),{statusCode:409,code:'PLAN_CONFLICT'});
+      const prepared=prepareProjectSchedule(current.data(),data.projectScheduleRequest,actor);
+      const now=FieldValue.serverTimestamp();
+      tx.update(ref,{...prepared.patch,updatedAt:now,updatedBy:actor.id});
+      tx.set(db.collection('portalMetadata').doc('cacheState'),{version:FieldValue.increment(1),updatedAt:now,lastCollection:collection},{merge:true});
+      tx.create(dataQuery(db,'auditLogs').doc(),{actorId:actor.id,actorRole:actor.role,name:actor.name||actor.username||actor.email||actor.id,username:actor.username||actor.email||'',module:collection,object:ref.id,targetType:'EDITION1_INITIATIVES',targetId:ref.id,action:'Schedule Updated',timestamp:now,result:'SUCCESS',detail:'Project schedule revision '+prepared.entry.revision,planChange:prepared.entry});
+    });
+    return {id:ref.id,...sanitize((await ref.get()).data())};
+  }
+  if(collection==='initiatives')for(const k of ['projectPlanRevision','projectPlanBaseline','projectPlanHistory'])delete data[k];
   if(collection==='initiatives'){
     for(const field of ['budget','estimatedCost','actualCost']){
       if(Object.prototype.hasOwnProperty.call(data,field) && (!existing.exists || JSON.stringify(data[field]??null)!==JSON.stringify(prev[field]??null))){
@@ -355,6 +369,17 @@ async function writeOne(db,actor,collection,action,id,raw,{initiativeImport=fals
     else data.priceRevisionHistory=Array.isArray(prev.priceRevisionHistory)?prev.priceRevisionHistory:[];
   }
   const station=stationOf({...prev,...data}); if(!isExternalActor(actor) && station && !inScope(actor,collection==='flightSchedule'?{...prev,...data}:{airport:station,stationCode:station})) throw Object.assign(new Error('Station outside account scope.'),{statusCode:403,code:'SCOPE_FORBIDDEN'});
+  if(collection==='initiatives'&&action==='UPDATE'&&existing.exists){
+    const prepared=recordSourceProjectSchedule(prev,data,actor);
+    if(prepared.entry&&!initiativeImport){
+      const time=FieldValue.serverTimestamp();
+      const batch=db.batch();batch.update(ref,{...prepared.patch,updatedAt:time,updatedBy:actor.id},{lastUpdateTime:existing.updateTime});
+      batch.set(db.collection('portalMetadata').doc('cacheState'),{version:FieldValue.increment(1),updatedAt:time,lastCollection:collection},{merge:true});
+      batch.create(dataQuery(db,'auditLogs').doc(),{actorId:actor.id,actorRole:actor.role,name:actor.name||actor.username||actor.id,module:collection,object:ref.id,targetType:'EDITION1_INITIATIVES',targetId:ref.id,action:'Schedule Updated',detail:'Source editor schedule revision '+prepared.entry.revision,planChange:prepared.entry,timestamp:time,result:'SUCCESS'});
+      await batch.commit();return {id:ref.id,...sanitize((await ref.get()).data())};
+    }
+    if(prepared.entry&&initiativeImport)Object.assign(data,prepared.patch);
+  }
   const now=FieldValue.serverTimestamp();
   const next={...data,updatedAt:now,updatedBy:actor.id}; if(!existing.exists){next.createdAt=now;next.createdBy=actor.id;if(collection==='initiatives'){next.createdByRole=actor.role;next.createdByAccessLevel=actor.accessLevel||''}}else if(collection==='initiatives'){next.createdByRole=prev.createdByRole||'';next.createdByAccessLevel=prev.createdByAccessLevel||''}
   if(action==='CREATE' && existing.exists) throw Object.assign(new Error('Record already exists.'),{statusCode:409,code:'ALREADY_EXISTS'});

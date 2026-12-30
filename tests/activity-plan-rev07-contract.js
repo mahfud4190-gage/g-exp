@@ -30,7 +30,7 @@ const sb={};vm.createContext(sb);vm.runInContext(runtime.slice(runtime.indexOf('
 assert.equal(JSON.stringify(sb.move('2027-01-05','2027-01-08',2,'move')),JSON.stringify({startDate:'2027-01-07',endDate:'2027-01-10'}));
 assert.equal(sb.move('2027-01-05','2027-01-08',4,'start'),null);
 assert.equal(sb.move('2027-01-05','2027-01-08',-2,'end').endDate,'2027-01-06');
-assert(runtime.includes('window.geCalOpenActivityV2535?.(bar.dataset.ganttId,draft)'));
+assert(runtime.includes('geOpenGanttScheduleDraft(bar.dataset.ganttId,draft)'));
 assert(runtime.includes("if(changed&&!confirm("));
 const api=fs.readFileSync('netlify/functions/edition1-data.js','utf8');
 assert(api.includes('validateActivityDependencies(ref.id,candidate,rows)'));assert(api.includes('planChange:prepared.entry'));assert(api.includes('tx.update(ref,record)'));

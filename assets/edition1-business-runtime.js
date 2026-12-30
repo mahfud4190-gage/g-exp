@@ -7917,7 +7917,7 @@ function geProjectMetricsV253(){
 function geRenderProjectSummaryV253(){
  const box=document.getElementById('geProjectSummaryV253');if(!box)return;const m=geProjectMetricsV253();
  box.innerHTML=`<div><b>${m.initiatives}</b><span>Initiative</span></div><div><b>${m.activities}</b><span>Kegiatan Manual</span></div><div><b>${m.dueMonth}</b><span>Agenda Bulan Ini</span></div><div><b>${m.overdue}</b><span>Overdue</span></div>`;
- const up=document.getElementById('geUpcomingV253');if(up)up.innerHTML=m.upcoming.slice(0,6).map(e=>`<button onclick='geV251OpenEventDetailR2(${JSON.stringify(String(e.id))})'><time>${geEsc(String(e.date||'').slice(5))}</time><span><b>${geEsc(e.title||'-')}</b><small>${geEsc(e.source||e.category||'Event')} • ${geEsc(e.airport||'-')}</small></span></button>`).join('')||'<div class="planning-empty">Belum ada agenda berikutnya.</div>';
+ const up=document.getElementById('geUpcomingV253');if(up)up.innerHTML=m.upcoming.slice(0,6).map(e=>`<button onclick='geV251OpenEventDetailR2(${JSON.stringify(String(e.id))})'><time>${geEsc(String(e.date||'').slice(5))}</time><span><b>${geEsc(e.title||'-')}</b><small>${geEsc(e.source||e.category||'Event')} • ${geEsc(e.airport||'-')}</small></span></button>`).join('')||'<div class="planning-empty">No upcoming activities.</div>';
 }
 function geTodayV253(){geV251CalDate=new Date();geV251RenderCalendar()}
 function geRequestNotificationV253(){if(!('Notification' in window))return geStorageNoticeV223('Notifikasi tidak tersedia','Browser ini tidak mendukung notification.');if(Notification.permission==='granted')return geStorageNoticeV223('Notifikasi aktif','Reminder browser sudah diizinkan.','success');Notification.requestPermission().then(p=>geStorageNoticeV223(p==='granted'?'Notifikasi aktif':'Notifikasi belum aktif',p==='granted'?'Reminder browser sudah diizinkan.':'Izin notification belum diberikan.',p==='granted'?'success':''))}
@@ -8084,7 +8084,7 @@ function geV2532RenderSummary(){
   const up=document.getElementById('geUpcomingV253');
   if(up){
     const upcoming=ev.filter(e=>String(e.date||'')>=today).sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(0,8);
-    up.innerHTML=upcoming.map(e=>`<button onclick='geV2532OpenDetail(${JSON.stringify(String(e.id))})'><time>${geEsc(String(e.date||'').slice(5))}</time><span><b>${geEsc(e.title||'-')}</b><small>${geEsc(e.source||e.category||'Event')} • ${geEsc(e.airport||'-')}</small></span></button>`).join('')||'<div class="planning-empty">Belum ada agenda berikutnya.</div>';
+    up.innerHTML=upcoming.map(e=>`<button onclick='geV2532OpenDetail(${JSON.stringify(String(e.id))})'><time>${geEsc(String(e.date||'').slice(5))}</time><span><b>${geEsc(e.title||'-')}</b><small>${geEsc(e.source||e.category||'Event')} • ${geEsc(e.airport||'-')}</small></span></button>`).join('')||'<div class="planning-empty">No upcoming activities.</div>';
   }
 }
 function geV2532SummaryClick(i){geV2532ShowList(window.GE_V2532_SUMMARY_LABELS?.[i]||'Data',window.GE_V2532_SUMMARY_ROWS?.[i]||[])}
@@ -8132,7 +8132,7 @@ function geCalAllEventsV2533(){
   data.events.forEach(e=>rows.push({
     ...e,
     source:'Manual',
-    sourceLabel:'Kegiatan Manual',
+    sourceLabel:'Activity',
     eventType:'manual',
     readOnly:false,
     journeyScopes:geCalArrV2533(e.journeyScopes),
@@ -8141,7 +8141,7 @@ function geCalAllEventsV2533(){
 
   /* initiative due date */
   (data.initiatives||[]).forEach(x=>{
-    const due=x.dueDate||x.due||'';
+    const due=x.dueDate||x.due||x.endDate||x.date||'';
     if(due) rows.push({
       id:`initiative-${x.id}`,
       title:x.name||'Initiative',
@@ -8156,13 +8156,13 @@ function geCalAllEventsV2533(){
       initiativeId:x.id,
       journeyScopes:geCalScopesV2533(x),
       touchpoints:geCalTPV2533(x),
-      remark:x.remark||'',
+      remark:x.remark||'',status:x.status||'',
       readOnly:true
     });
 
     /* IMPORTANT: milestone/tahapan is stored in workflow[] in this portal */
-    (Array.isArray(x.workflow)?x.workflow:[]).forEach((w,i)=>{
-      const md=w.dueDate||w.date||'';
+    (Array.isArray(x.workflow)?x.workflow:Array.isArray(x.milestones)?x.milestones:[]).forEach((w,i)=>{
+      const md=w.dueDate||w.due||w.date||w.endDate||'';
       if(!md)return;
       rows.push({
         id:`milestone-${x.id}-${i}`,
@@ -8177,7 +8177,7 @@ function geCalAllEventsV2533(){
         pic:w.pic||x.pic||'',picUserId:w.picUserId||x.picUserId||'',ownerUserId:x.ownerUserId||x.createdBy||'',unit:w.unit||x.unit||'',sharedWithUserIds:x.sharedWithUserIds||[],
         initiativeId:x.id,
         milestoneIndex:i,
-        milestoneStatus:w.status||'',
+        milestoneStatus:w.status||'',status:w.status||'',
         journeyScopes:geCalScopesV2533(x),
         touchpoints:geCalTPV2533(x),
         remark:w.remark||'',
@@ -8230,19 +8230,19 @@ function geCalBuildFiltersV2533(){
   const stations=geCalUniqueV2533(events.map(e=>e.airport));
   const pics=geCalUniqueV2533(events.map(e=>e.pic));
 
-  geCalMakeFilterV2533('geCalJourneyV252','Semua Journey Scope',scopes);
-  geCalMakeFilterV2533('geCalTouchV252','Semua Touch Point',touchpoints);
+  geCalMakeFilterV2533('geCalJourneyV252','All Journey Scopes',scopes);
+  geCalMakeFilterV2533('geCalTouchV252','All Touch Points',touchpoints);
   const stationSelect=geCalMakeFilterV2533('geCalStationV252','All Stations',stations);if(stationSelect){stationSelect.value=geActivityQuery.station;stationSelect.onchange=()=>{geActivityQuery.station=stationSelect.value;window.geCalRenderV2533()}}
-  geCalMakeFilterV2533('geCalPicV252','Semua PIC',pics);
+  geCalMakeFilterV2533('geCalPicV252','All PICs',pics);
   let initSel=document.getElementById('geCalInitiativeV2541');
   if(!initSel){ const host=document.getElementById('geCalFiltersV252'); if(host){initSel=document.createElement('select');initSel.id='geCalInitiativeV2541';host.appendChild(initSel);} }
-  if(initSel){const cur=initSel.value||'';initSel.innerHTML='<option value="">Semua Initiative</option>'+((data.initiatives||[]).filter(x=>(x.publicationStatus||'published')!=='draft').map(x=>`<option value="${geCalEscV2533(x.id)}">${geCalEscV2533(x.name||'-')}</option>`).join(''));initSel.value=cur;initSel.onchange=()=>{geCalRenderV2533();if(typeof geV254RenderWorkspace==='function')geV254RenderWorkspace();};}
+  if(initSel){const cur=initSel.value||'';initSel.innerHTML='<option value="">All Initiatives</option>'+((data.initiatives||[]).filter(x=>(x.publicationStatus||'published')!=='draft').map(x=>`<option value="${geCalEscV2533(x.id)}">${geCalEscV2533(x.name||'-')}</option>`).join(''));initSel.value=cur;initSel.onchange=()=>{geCalRenderV2533();if(typeof geV254RenderWorkspace==='function')geV254RenderWorkspace();};}
 
   const src=document.getElementById('geCalSourceV252');
   if(src){
     const cur=src.value||'';
     src.innerHTML=`
-      <option value="">Semua Jenis Event</option>
+      <option value="">All Record Types</option>
       <option value="initiative">Initiative Due Date</option>
       <option value="milestone">Milestone / Tahapan</option>
       <option value="manual">Manual Activity</option>${[['fra','FRA Utilization Expiry'],['agreement','PKS / Agreement Expiry'],['budget','Budget Review'],['monitoring','Monitoring / Assessment'],['equipment','Equipment Inspection'],['people','People Qualification Expiry'],['priority','Sky Priority Review']].map(([id,label])=>'<option value="'+id+'">'+label+'</option>').join('')}`;
@@ -8315,7 +8315,7 @@ function geCalFilteredV2533(){
   );
 }
 
-function geCalendarOccurs(e,iso){const start=e.eventType==='manual'?(e.startDate||e.date):e.date,end=e.eventType==='manual'?(e.endDate||start):e.date;return !!start&&!!end&&start.slice(0,10)<=iso&&end.slice(0,10)>=iso}
+function geCalendarOccurs(e,iso){const [start,end]=gePlannerBounds(e);return !!start&&!!end&&start<=iso&&end>=iso}
 function geCalEventHTMLV2533(e){
   return `<button type="button" class="cal-event-v251 ${geCalEscV2533(e.eventType||'')}" data-activity-category="${geCalEscV2533(geActivityCategory(e))}"
     onclick='geCalOpenDetailV2533(${JSON.stringify(String(e.id))})'>
@@ -8323,6 +8323,34 @@ function geCalEventHTMLV2533(e){
   </button>`;
 }
 
+function gePlannerISO(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+function gePlannerRange(base,view){
+ const y=base.getFullYear(),m=base.getMonth();
+ if(['year','timeline','quarter'].includes(view))return [new Date(y,0,1),new Date(y,11,31)];
+ if(view==='week'){const a=new Date(y,m,base.getDate()-base.getDay());return [a,new Date(a.getFullYear(),a.getMonth(),a.getDate()+6)]}
+ if(view==='day')return [base,base];
+ return [new Date(y,m,1),new Date(y,m+1,0)];
+}
+function gePlannerBounds(e){const start=String(e.eventType==='manual'?(e.startDate||e.date||''):e.date||'').slice(0,10),end=String(e.eventType==='manual'?(e.endDate||start):e.date||'').slice(0,10);return [start,end]}
+function gePlannerRows(events,from,to){return events.filter(e=>{const [a,b]=gePlannerBounds(e);return a&&b&&a<=to&&b>=from}).sort((a,b)=>gePlannerBounds(a)[0].localeCompare(gePlannerBounds(b)[0])||String(a.title||'').localeCompare(String(b.title||'')))}
+function gePlannerMonthRows(events,year,month){return gePlannerRows(events,gePlannerISO(new Date(year,month,1)),gePlannerISO(new Date(year,month+1,0)))}
+function gePlannerColor(e){const v=geActivityCategory(e).toLowerCase();return /train/.test(v)?'#2563eb':/thematic/.test(v)?'#7c3aed':/decor/.test(v)?'#b45309':/monitor|inspect/.test(v)?'#047857':/measure/.test(v)?'#0e7490':/expiry|fra|pks/.test(v)?'#b91c1c':/milestone/.test(v)?'#a16207':'#325d78'}
+function gePlannerDateLabel(e){const [a,b]=gePlannerBounds(e),fmt=v=>new Date(v+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});return a===b?fmt(a):fmt(a)+' – '+fmt(b)}
+function gePlannerAnnual(grid,events,y,view){
+ const esc=geCalEscV2533;
+ const card=(month)=>{const name=new Date(y,month,1).toLocaleDateString('en-US',{month:'long'}),rows=gePlannerMonthRows(events,y,month);return '<section class="calendar-year-month"><button type="button" class="ge-planner-month-head" data-planner-month="'+month+'"><strong>'+name+'</strong><span>'+rows.length+'</span></button><div class="ge-planner-month-items">'+(rows.length?rows.slice(0,4).map(e=>'<button type="button" class="ge-planner-event" data-planner-event="'+esc(e.id)+'" style="--planner-color:'+gePlannerColor(e)+'"><small>'+esc(gePlannerDateLabel(e))+' · '+esc(e.airport||geActivityCategory(e))+'</small><strong>'+esc(e.title||'Untitled')+'</strong></button>').join(''):'<p class="ge-planner-empty">No scheduled activities</p>')+'</div>'+(rows.length>4?'<button type="button" class="ge-planner-more" data-planner-more="'+month+'">+'+(rows.length-4)+' more</button>':'')+'</section>'};
+ if(view==='timeline'){
+ const categories=[...new Set(gePlannerRows(events,y+'-01-01',y+'-12-31').map(geActivityCategory))].sort();
+ grid.className='ge-planner-timeline';grid.innerHTML='<table data-table-manual="true"><thead><tr><th>Category</th>'+Array.from({length:12},(_,m)=>'<th>'+new Date(y,m,1).toLocaleDateString('en-US',{month:'short'})+'</th>').join('')+'</tr></thead><tbody>'+categories.map((category,i)=>'<tr><th>'+esc(category)+'</th>'+Array.from({length:12},(_,m)=>{const records=gePlannerMonthRows(events,y,m).filter(e=>geActivityCategory(e)===category);return '<td>'+(records.length?'<button type="button" data-planner-category="'+i+'" data-planner-month-index="'+m+'" style="--planner-color:'+gePlannerColor(records[0])+'">'+records.length+'</button>':'—')+'</td>'}).join('')+'</tr>').join('')+'</tbody></table>';
+ grid.querySelectorAll('[data-planner-category]').forEach(b=>b.onclick=()=>{const c=categories[Number(b.dataset.plannerCategory)],m=Number(b.dataset.plannerMonthIndex);geCalShowListV2533(c+' · '+new Date(y,m,1).toLocaleDateString('en-US',{month:'long'}),gePlannerMonthRows(events,y,m).filter(e=>geActivityCategory(e)===c))});
+ }else{
+ grid.className=view==='quarter'?'ge-planner-quarter-grid':'calendar-year-grid';
+ grid.innerHTML=view==='quarter'?Array.from({length:4},(_,q)=>'<section class="ge-planner-quarter"><h3>Q'+(q+1)+'</h3><div class="calendar-year-grid">'+[q*3,q*3+1,q*3+2].map(card).join('')+'</div></section>').join(''):Array.from({length:12},(_,m)=>card(m)).join('');
+ grid.querySelectorAll('[data-planner-month]').forEach(b=>b.onclick=()=>window.geCalendarOpenMonthR30(Number(b.dataset.plannerMonth)));
+ grid.querySelectorAll('[data-planner-event]').forEach(b=>b.onclick=()=>window.geCalOpenDetailV2533(b.dataset.plannerEvent));
+ grid.querySelectorAll('[data-planner-more]').forEach(b=>b.onclick=()=>{const m=Number(b.dataset.plannerMore);geCalShowListV2533(new Date(y,m,1).toLocaleDateString('en-US',{month:'long',year:'numeric'}),gePlannerMonthRows(events,y,m))});
+ }
+}
 function geCalRenderV2533(){
   geEnsureCalendarOwnershipV1();
   geEnsureCalendarYearViewR30();
@@ -8339,15 +8367,14 @@ function geCalRenderV2533(){
   if(agenda)agenda.style.display='none';
   grid.style.display='';
 
-  if(view==='year'){
-    if(window.geCalendarTitleV251)geCalendarTitleV251.textContent=String(y);
-    grid.className='calendar-year-grid';
-    grid.innerHTML=Array.from({length:12},(_,month)=>{const first=new Date(y,month,1),last=new Date(y,month+1,0),prefix=`${y}-${String(month+1).padStart(2,'0')}`,rows=events.filter(e=>String(e.date||'').startsWith(prefix));return `<button type="button" class="calendar-year-month" onclick="geCalendarOpenMonthR30(${month})"><span>${first.toLocaleDateString('id-ID',{month:'long'})}</span><b>${rows.length}</b><small>${rows.length?'agenda':'Tidak ada agenda'}</small><i>${last.getDate()} hari</i></button>`}).join('');
+  if(['year','quarter','timeline'].includes(view)){
+    if(window.geCalendarTitleV251)geCalendarTitleV251.textContent=String(y)+(view==='quarter'?' · Quarterly Planner':view==='timeline'?' · Annual Timeline':'');
+    gePlannerAnnual(grid,events,y,view);
   } else if(view==='month'){
     const first=new Date(y,m,1), start=new Date(y,m,1-first.getDay());
     if(window.geCalendarTitleV251)geCalendarTitleV251.textContent=
-      new Intl.DateTimeFormat('id-ID',{month:'long',year:'numeric'}).format(first);
-    let html=['Min','Sen','Sel','Rab','Kam','Jum','Sab'].map(x=>`<div class="cal-head-v251">${x}</div>`).join('');
+      new Intl.DateTimeFormat('en-GB',{month:'long',year:'numeric'}).format(first);
+    let html=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>`<div class="cal-head-v251">${x}</div>`).join('');
     for(let i=0;i<42;i++){
       const d=new Date(start);d.setDate(start.getDate()+i);
       const iso=d.toLocaleDateString('en-CA');
@@ -8355,7 +8382,7 @@ function geCalRenderV2533(){
       html+=`<div class="cal-day-v251${d.getMonth()!==m?' muted':''}">
         <div class="cal-num-v251">${d.getDate()}</div>
         ${dayRows.slice(0,4).map(geCalEventHTMLV2533).join('')}
-        ${dayRows.length>4?`<button class="ge-cal-more-v2532" onclick="geCalShowDateV2533('${iso}')">+${dayRows.length-4} lainnya</button>`:''}
+        ${dayRows.length>4?`<button class="ge-cal-more-v2532" onclick="geCalShowDateV2533('${iso}')">+${dayRows.length-4} more</button>`:''}
       </div>`;
     }
     grid.className='calendar-grid-v251';
@@ -8363,35 +8390,34 @@ function geCalRenderV2533(){
   } else if(view==='week'){
     const start=new Date(base);start.setDate(base.getDate()-base.getDay());
     if(window.geCalendarTitleV251)geCalendarTitleV251.textContent=
-      `Minggu ${start.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})}`;
+      `Week of ${start.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}`;
     grid.className='calendar-week-r2';
     grid.innerHTML=Array.from({length:7},(_,i)=>{
       const d=new Date(start);d.setDate(start.getDate()+i);
       const iso=d.toLocaleDateString('en-CA');
       const rows=events.filter(e=>geCalendarOccurs(e,iso));
-      return `<div class="calendar-week-col-r2"><h4>${d.toLocaleDateString('id-ID',{weekday:'short',day:'numeric'})}</h4>${rows.map(geCalEventHTMLV2533).join('')||'<small>Tidak ada agenda</small>'}</div>`;
+      return `<div class="calendar-week-col-r2"><h4>${d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric'})}</h4>${rows.map(geCalEventHTMLV2533).join('')||'<small>No scheduled activities</small>'}</div>`;
     }).join('');
   } else if(view==='day'){
     const iso=base.toLocaleDateString('en-CA');
     const rows=events.filter(e=>geCalendarOccurs(e,iso))
       .sort((a,b)=>String(a.time||'99:99').localeCompare(String(b.time||'99:99')));
     if(window.geCalendarTitleV251)geCalendarTitleV251.textContent=
-      base.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+      base.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
     grid.className='calendar-day-r2';
     grid.innerHTML=rows.map(e=>`<button class="calendar-day-event-r2" onclick='geCalOpenDetailV2533(${JSON.stringify(String(e.id))})'>
-      <time>${geCalEscV2533(e.time||'All day')}</time><div><b>${geCalEscV2533(e.title)}</b><span>${geCalEscV2533(e.sourceLabel||e.category||'Event')} • ${geCalEscV2533(e.airport||'-')} • PIC ${geCalEscV2533(e.pic||'-')}</span></div></button>`).join('')||'<div class="planning-empty">Tidak ada agenda.</div>';
+      <time>${geCalEscV2533(e.time||'All day')}</time><div><b>${geCalEscV2533(e.title)}</b><span>${geCalEscV2533(e.sourceLabel||e.category||'Event')} • ${geCalEscV2533(e.airport||'-')} • PIC ${geCalEscV2533(e.pic||'-')}</span></div></button>`).join('')||'<div class="planning-empty">No scheduled activities.</div>';
   } else {
     grid.style.display='none'; if(agenda)agenda.style.display='grid';
     if(window.geCalendarTitleV251)geCalendarTitleV251.textContent='Agenda';
     const rows=[...events].filter(e=>e.date).sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(0,200);
     if(agenda)agenda.innerHTML=rows.map(e=>`<button class="calendar-agenda-item-r2" onclick='geCalOpenDetailV2533(${JSON.stringify(String(e.id))})'>
-      <time>${geCalEscV2533(e.date||'')}</time><div><b>${geCalEscV2533(e.title||'-')}</b><span>${geCalEscV2533(e.sourceLabel||e.category||'Event')} • ${geCalEscV2533(e.airport||'-')}</span></div></button>`).join('')||'<div class="planning-empty">Belum ada agenda.</div>';
+      <time>${geCalEscV2533(e.date||'')}</time><div><b>${geCalEscV2533(e.title||'-')}</b><span>${geCalEscV2533(e.sourceLabel||e.category||'Event')} • ${geCalEscV2533(e.airport||'-')}</span></div></button>`).join('')||'<div class="planning-empty">No scheduled activities.</div>';
   }
 
-  const monthPrefix=`${y}-${String(m+1).padStart(2,'0')}`;
-  const monthRows=events.filter(e=>String(e.date||'').startsWith(monthPrefix));
+  const [periodStart,periodEnd]=gePlannerRange(base,view),periodRows=view==='agenda'?events:gePlannerRows(events,gePlannerISO(periodStart),gePlannerISO(periodEnd));
   if(window.geCalendarSummaryV251)geCalendarSummaryV251.innerHTML=
-    `<span>${monthRows.length} agenda bulan ini</span><span>${monthRows.filter(e=>e.eventType==='initiative').length} initiative</span><span>${monthRows.filter(e=>e.eventType==='milestone').length} milestone</span><span>${monthRows.filter(e=>e.eventType==='manual').length} kegiatan manual</span>`;
+    `<span>${periodRows.length} scheduled records</span><span>${periodRows.filter(e=>e.eventType==='initiative').length} initiatives</span><span>${periodRows.filter(e=>e.eventType==='milestone').length} milestones</span><span>${periodRows.filter(e=>e.eventType==='manual').length} activities</span>`;
 
   geCalRenderKPIV2533();
 }
@@ -8403,17 +8429,16 @@ function geCalSetViewV2533(v,btn){
   geCalRenderV2533();
 }
 function geCalMoveV2533(n){
-  if(!(window.geV251CalDate instanceof Date))window.geV251CalDate=new Date();
-  const v=window.GE_CAL_VIEW_R2||'month';
-  if(v==='day')geV251CalDate.setDate(geV251CalDate.getDate()+n);
-  else if(v==='week')geV251CalDate.setDate(geV251CalDate.getDate()+7*n);
-  else if(v==='year')geV251CalDate=new Date(geV251CalDate.getFullYear()+n,0,1);
-  else geV251CalDate=new Date(geV251CalDate.getFullYear(),geV251CalDate.getMonth()+n,1);
-  geCalRenderV2533();
+ const d=window.geV251CalDate instanceof Date?new Date(window.geV251CalDate):new Date(),v=window.GE_CAL_VIEW_R2||'month';
+ if(v==='day')d.setDate(d.getDate()+n);
+ else if(v==='week')d.setDate(d.getDate()+7*n);
+ else if(['year','quarter','timeline'].includes(v)){d.setMonth(0,1);d.setFullYear(d.getFullYear()+n)}
+ else d.setMonth(d.getMonth()+n,1);
+ geV251CalDate=d;window.geV251CalDate=d;geCalRenderV2533();
 }
-window.geCalendarOpenMonthR30=function(month){window.geV251CalDate=new Date((window.geV251CalDate||new Date()).getFullYear(),Number(month)||0,1);window.GE_CAL_VIEW_R2='month';document.querySelectorAll('[data-cal-view]').forEach(x=>x.classList.toggle('active',x.dataset.calView==='month'));geCalRenderV2533()};
-function geEnsureCalendarYearViewR30(){const group=document.querySelector('[data-cal-view]')?.parentElement;if(!group||group.querySelector('[data-cal-view="year"]'))return;const b=document.createElement('button');b.type='button';b.dataset.calView='year';b.className='btn secondary compact-btn';b.textContent='Year';b.onclick=()=>geCalSetViewV2533('year',b);group.insertBefore(b,group.querySelector('[data-cal-view="month"]')||group.firstChild)}
-function geCalTodayV2533(){window.geV251CalDate=new Date();geCalRenderV2533()}
+window.geCalendarOpenMonthR30=function(month){geV251CalDate=window.geV251CalDate=new Date((window.geV251CalDate||new Date()).getFullYear(),Number(month)||0,1);window.GE_CAL_VIEW_R2='month';document.querySelectorAll('[data-cal-view]').forEach(x=>x.classList.toggle('active',x.dataset.calView==='month'));geCalRenderV2533()};
+function geEnsureCalendarYearViewR30(){const group=document.querySelector('[data-cal-view]')?.parentElement;if(!group)return;for(const [v,label] of [['year','Year'],['quarter','Quarter'],['timeline','Timeline']]){let b=group.querySelector('[data-cal-view="'+v+'"]');if(!b){b=document.createElement('button');b.type='button';b.dataset.calView=v;b.className='btn secondary compact-btn';b.textContent=label;group.insertBefore(b,group.querySelector('[data-cal-view="month"]')||group.firstChild)}b.onclick=()=>geCalSetViewV2533(v,b)}}
+function geCalTodayV2533(){geV251CalDate=window.geV251CalDate=new Date();geCalRenderV2533()}
 
 /* Calendar detail uses the canonical manual activity editor. */
 function geCalOpenActivityV2533(id=null){return geCalOpenActivityV2535(id)}
@@ -8498,7 +8523,7 @@ function geCalRenderKPIV2533(){
   const up=document.getElementById('geUpcomingV253');
   if(up){
     const upcoming=all.filter(e=>String(e.date||'')>=today).sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(0,8);
-    up.innerHTML=upcoming.map(e=>`<button onclick='geCalOpenDetailV2533(${JSON.stringify(String(e.id))})'><time>${geCalEscV2533(String(e.date||'').slice(5))}</time><span><b>${geCalEscV2533(e.title||'-')}</b><small>${geCalEscV2533(e.sourceLabel||e.source||'Event')} • ${geCalEscV2533(e.airport||'-')}</small></span></button>`).join('')||'<div class="planning-empty">Belum ada agenda berikutnya.</div>';
+    up.innerHTML=upcoming.map(e=>`<button onclick='geCalOpenDetailV2533(${JSON.stringify(String(e.id))})'><time>${geCalEscV2533(String(e.date||'').slice(5))}</time><span><b>${geCalEscV2533(e.title||'-')}</b><small>${geCalEscV2533(e.sourceLabel||e.source||'Event')} • ${geCalEscV2533(e.airport||'-')}</small></span></button>`).join('')||'<div class="planning-empty">No upcoming activities.</div>';
   }
 }
 function geCalKpiClickV2533(i){geCalShowListV2533(GE_CAL_KPI_LABELS_V2533[i],GE_CAL_KPI_ROWS_V2533[i]||[])}
@@ -8562,38 +8587,12 @@ function geCalRenderKPIV2534(){
   const box=document.getElementById('geProjectSummaryV253');
   if(!box) return;
 
-  const all=geCalAllEventsV2533();
-  const today=new Date().toLocaleDateString('en-CA');
-  const month=today.slice(0,7);
-
-  const initiatives=(data.initiatives||[]).map(x=>({
-    id:(x.dueDate||x.due)?`initiative-${x.id}`:'',
-    title:x.name||'-',
-    date:x.dueDate||x.due||'',
-    source:'Initiative',
-    sourceLabel:'Initiative',
-    airport:x.airport||'',
-    pic:x.pic||'',
-    initiativeId:x.id,
-    eventType:'initiative',
-    journeyScopes:geCalScopesV2533(x),
-    touchpoints:geCalTPV2533(x)
-  }));
-
-  const manual=all.filter(e=>e.eventType==='manual');
-  const monthRows=all.filter(e=>String(e.date||'').startsWith(month));
-  const overdue=all.filter(e=>e.date&&String(e.date)<today);
-
-  window.GE_CAL_KPI_ROWS_V2533=[initiatives,manual,monthRows,overdue];
-  window.GE_CAL_KPI_LABELS_V2533=['Initiative','Kegiatan Manual','Agenda Bulan Ini','Overdue'];
-
-  box.innerHTML=[
-    [initiatives.length,'Initiative',0],
-    [manual.length,'Kegiatan Manual',1],
-    [monthRows.length,'Agenda Bulan Ini',2],
-    [overdue.length,'Overdue',3]
-  ].map(([n,l,i])=>`<button class="project-summary-card-v2532" onclick="geCalKpiClickV2533(${i})"><b>${n}</b><span>${l}</span><small>Lihat data →</small></button>`).join('');
-
+  const all=geCalFilteredV2533(),today=gePlannerISO(new Date()),base=window.geV251CalDate instanceof Date?window.geV251CalDate:new Date(),view=window.GE_CAL_VIEW_R2||'month';
+  const [from,to]=gePlannerRange(base,view),period=view==='agenda'?all:gePlannerRows(all,gePlannerISO(from),gePlannerISO(to));
+  const initiatives=period.filter(e=>e.eventType==='initiative'),manual=period.filter(e=>e.eventType==='manual'),overdue=period.filter(e=>e.date&&e.date<today&&!/completed|cancelled|closed|approved/i.test(e.status||e.milestoneStatus||''));
+  window.GE_CAL_KPI_ROWS_V2533=[initiatives,manual,period,overdue];
+  window.GE_CAL_KPI_LABELS_V2533=['Initiatives','Activities','Selected Period','Past-due / Review'];
+  box.innerHTML=window.GE_CAL_KPI_LABELS_V2533.map((l,i)=>`<button class="project-summary-card-v2532" onclick="geCalKpiClickV2533(${i})"><b>${window.GE_CAL_KPI_ROWS_V2533[i].length}</b><span>${l}</span><small>View records →</small></button>`).join('');
   const up=document.getElementById('geUpcomingV253');
   if(up){
     const limit=Number(document.getElementById('geUpcomingLimitV2534')?.value||10);
@@ -8608,7 +8607,7 @@ function geCalRenderKPIV2534(){
         <time>${geCalEscV2533(String(e.date||'').slice(5))}</time>
         <span><b>${geCalEscV2533(e.title||'-')}</b>
         <small>${geCalEscV2533(e.sourceLabel||e.source||'Event')} • ${geCalEscV2533(e.airport||'-')}</small></span>
-      </button>`).join('') || '<div class="planning-empty">Belum ada agenda berikutnya.</div>';
+      </button>`).join('') || '<div class="planning-empty">No upcoming activities.</div>';
   }
 }
 
@@ -8653,6 +8652,10 @@ function geActivityTab(tab){
  const modal=geCalElV2535('geV251EventModal');
  modal.querySelectorAll('[data-activity-panel]').forEach(x=>x.hidden=x.dataset.activityPanel!==tab);
  modal.querySelectorAll('[data-activity-tab]').forEach(x=>{x.classList.toggle('active',x.dataset.activityTab===tab);x.setAttribute('aria-selected',String(x.dataset.activityTab===tab))});
+}
+function geBindActivityTabs(modal){
+ modal.querySelectorAll('[data-activity-tab]').forEach(button=>button.onclick=()=>geActivityTab(button.dataset.activityTab));
+ const addMetric=modal.querySelector('[data-add-activity-metric]');if(addMetric)addMetric.onclick=()=>geAddActivityMetric();
 }
 function geActivityOptions(id,rows,value,placeholder){
  const el=geCalElV2535(id);if(!el)return;
@@ -8752,6 +8755,7 @@ function geCalOpenActivityV2535(id=null,proposal=null){
  modal.querySelectorAll('[data-activity-panel] input,[data-activity-panel] select,[data-activity-panel] textarea,[data-activity-panel] button').forEach(el=>el.disabled=!edit);
  geCalElV2535('geCalSaveActivityBtnV2535').hidden=!edit;geCalElV2535('geV251DeleteEventR2').style.display=e&&edit?'':'none';
  const save=geCalElV2535('geCalSaveActivityBtnV2535');save.onclick=()=>geCalSaveActivityV2535();save.textContent=proposal?'Confirm Change':'Save Activity';
+ geBindActivityTabs(modal);
  geActivityTab(proposal?'Schedule':'General');geActivityScheduleComparison();modal.classList.add('show');
 }
 async function geCalSaveActivityV2535(){
@@ -8932,20 +8936,7 @@ function bindCalendar(){
  if(draft)draft.onclick=e=>{e.preventDefault();e.stopPropagation();window.geV2542OpenDrafts?.()};
  const add=document.querySelector('[data-calendar-add-v2535]');
  if(add)add.onclick=e=>{e.preventDefault();e.stopPropagation();if(typeof window.geCalOpenActivityV2535==='function')window.geCalOpenActivityV2535();else if(typeof window.geCalOpenActivityV2534==='function')window.geCalOpenActivityV2534();else if(typeof window.geV254OpenActivity==='function')window.geV254OpenActivity();};
- // Robust calendar navigation: keep one explicit calendar date state and render from it.
- window.geCalMoveV2533=function(n){
-   const step=Number(n)||0;
-   const view=window.GE_CAL_VIEW_R2||'month';
-   const current=(typeof geV251CalDate!=='undefined'&&geV251CalDate instanceof Date)?geV251CalDate:new Date();
-   const d=new Date(current.getTime());
-   if(view==='day')d.setDate(d.getDate()+step);
-   else if(view==='week')d.setDate(d.getDate()+7*step);
-   else d.setMonth(d.getMonth()+step,1);
-   geV251CalDate=d;
-   window.geV251CalDate=new Date(d.getTime());
-   if(typeof geCalRenderV2533==='function')geCalRenderV2533();
-   else window.geCalRenderV2533?.();
- };
+ // Calendar navigation is owned by geCalMoveV2533.
 }
 window.geBindCalendarControlsCanonical=bindCalendar;
 
@@ -9981,7 +9972,7 @@ window.geInitLoungeAccessPage=()=>{
   if(typeof renderLoungeProcurement==='function') window.renderLoungeProcurement=renderLoungeProcurement;
   if(typeof geV251InitCalendar==='function') window.geV251InitCalendar=geV251InitCalendar;
   if(typeof geAddCalendarFiltersV252==='function') window.geAddCalendarFiltersV252=geAddCalendarFiltersV252;
-  Object.assign(window,{geCalAllEventsV2533,geCalFilteredV2533,geCalShowListV2533,geActivityCategory,geActivityMatches,geActivityFilters,geCalEscV2533,geCalendarOccurs,geActivityQuery});
+  Object.assign(window,{geCalAllEventsV2533,geCalFilteredV2533,geCalShowListV2533,geActivityCategory,geActivityMatches,geActivityFilters,geCalEscV2533,geCalendarOccurs,geActivityQuery,gePlannerRange,gePlannerRows,gePlannerMonthRows,gePlannerColor,gePlannerDateLabel});
   if(typeof geCalBuildFiltersV2533==='function') window.geCalBuildFiltersV2533=geCalBuildFiltersV2533;
   if(typeof geCalRenderV2533==='function') window.geCalRenderV2533=geCalRenderV2533;
   if(typeof geCalRenderKPIV2534==='function') window.geCalRenderKPIV2534=geCalRenderKPIV2534;
@@ -9989,6 +9980,7 @@ window.geInitLoungeAccessPage=()=>{
   if(typeof geCalMoveV2533==='function') window.geCalMoveV2533=geCalMoveV2533;
   if(typeof geCalDeleteActivityV2535==='function') window.geCalDeleteActivityV2535=geCalDeleteActivityV2535;
   if(typeof geCalOpenActivityV2535==='function') window.geCalOpenActivityV2535=geCalOpenActivityV2535;
+  window.geCalendarCanEdit=geV251Admin;
   if(typeof geCalOpenDetailV2533==='function') window.geCalOpenDetailV2533=geCalOpenDetailV2533;
   if(typeof geRequestNotificationV253==='function') window.geRequestNotificationV253=geRequestNotificationV253;
   if(typeof openInitiativeTimelineV224==='function') window.openInitiativeTimelineV224=openInitiativeTimelineV224;
@@ -10235,10 +10227,16 @@ window.geInitInitiativeCanonical=function(){
 
 let geGanttSortStateR13={key:'title',dir:1};
 let geGanttStateR16={scale:'default',from:'',to:'',filters:{journey:'',touchpoint:'',station:'',pic:'',kind:'',initiative:''},group:'hierarchy'};
-function projectRows(){const out=[];(store().initiatives||[]).forEach(i=>{const t=arr(i.touchpoints||i.tp||i.touchpoint),base={initiativeId:String(i.id),initiative:i.name||'-',picUserId:i.picUserId||'',ownerUserId:i.ownerUserId||i.createdBy||'',unit:i.unit||'',sharedWithUserIds:i.sharedWithUserIds||[],journeys:arr(i.journeyScopes||i.journey),stations:arr(i.stations||i.airport)};out.push({...base,id:String(i.id),kind:'Initiative',category:'Initiative Due Date',title:i.name||'-',touchpoints:t,pic:i.pic||'-',start:i.startDate||'',due:i.dueDate||i.endDate||'',status:i.status||'',progress:Number(i.real||0)});(i.workflow||i.milestones||[]).forEach((m,idx)=>out.push({...base,id:`m-${i.id}-${idx}`,kind:'Milestone',category:'Milestone',title:m.title||m.name||'Milestone',touchpoints:arr(m.touchpoints||m.touchpoint||t),pic:m.pic||i.pic||'-',picUserId:m.picUserId||i.picUserId||'',unit:m.unit||i.unit||'',start:m.startDate||i.startDate||'',due:m.dueDate||m.endDate||'',status:m.status||'',progress:Number(m.real||0)}))});(store().events||store().projectEvents||[]).forEach(e=>out.push({id:String(e.id),kind:'Activity',activityCategory:geActivityCategory(e),activitySubcategory:e.activitySubcategory,activityProgram:e.activityProgram,outputUnit:e.outputUnit,outputTarget:e.outputTarget,outputActual:e.outputActual,outputMetrics:e.outputMetrics,scheduleBaseline:e.scheduleBaseline,actualStartDate:e.actualStartDate,actualDate:e.actualDate,submissionDeadline:e.dueDate,targetText:e.targetText,achievementText:e.achievementText,initiativeId:String(e.initiativeId||''),initiative:e.initiative||'-',title:e.title||'-',journeys:arr(e.journeyScopes||e.journey),stations:arr(e.stations||e.station||e.airport),touchpoints:arr(e.touchpoints||e.touchpoint),pic:e.pic||'-',picUserId:e.picUserId||'',ownerUserId:e.ownerUserId||e.createdBy||'',unit:e.unit||'',sharedWithUserIds:e.sharedWithUserIds||[],start:e.startDate||e.date||'',due:e.endDate||'',status:e.status||'',progress:e.executionProgress??e.progress??e.real??null}));return out}
+function geProjectDates(r){return {start:String(r.startDate||''),end:String(r.endDate||r.dueDate||r.due||r.date||''),due:String(r.dueDate||r.due||r.date||'')}}
+function geProjectSteps(r){return Array.isArray(r.workflow)?r.workflow:Array.isArray(r.milestones)?r.milestones:[]}
+function geProjectScheduleVector(r){return {initiative:geProjectDates(r),milestones:geProjectSteps(r).map(w=>({title:String(w.title||w.name||''),...geProjectDates(w)}))}}
+function projectRows(){const out=[];(store().initiatives||[]).forEach(i=>{const t=arr(i.touchpoints||i.tp||i.touchpoint),base={initiativeId:String(i.id),initiative:i.name||'-',picUserId:i.picUserId||'',ownerUserId:i.ownerUserId||i.createdBy||'',unit:i.unit||'',sharedWithUserIds:i.sharedWithUserIds||[],journeys:arr(i.journeyScopes||i.journey),stations:arr(i.stations||i.airport),parentStatus:i.status};
+const plan=(r,b)=>{const d=geProjectDates(r);return {start:d.start,due:d.end,submissionDeadline:d.due,status:r.status||'',progress:r.progress??r.real??null,scheduleBaseline:b?{startDate:b.start||b.end,endDate:b.end}:null,actualStartDate:r.actualStartDate,actualDate:r.actualDate||r.actualEndDate}};
+out.push({...base,...plan(i,i.projectPlanBaseline?.initiative),id:String(i.id),kind:'Initiative',category:'Initiative Due Date',title:i.name||'-',touchpoints:t,pic:i.pic||'-'});
+geProjectSteps(i).forEach((m,idx)=>out.push({...base,...plan(m,i.projectPlanBaseline?.milestones?.[idx]),id:`m-${i.id}-${idx}`,kind:'Milestone',milestoneIndex:idx,category:'Milestone',title:m.title||m.name||'Milestone',touchpoints:arr(m.touchpoints||m.touchpoint||t),pic:m.pic||i.pic||'-',picUserId:m.picUserId||i.picUserId||'',unit:m.unit||i.unit||''}))});(store().events||store().projectEvents||[]).forEach(e=>out.push({id:String(e.id),kind:'Activity',activityCategory:geActivityCategory(e),activitySubcategory:e.activitySubcategory,activityProgram:e.activityProgram,outputUnit:e.outputUnit,outputTarget:e.outputTarget,outputActual:e.outputActual,outputMetrics:e.outputMetrics,scheduleBaseline:e.scheduleBaseline,actualStartDate:e.actualStartDate,actualDate:e.actualDate,submissionDeadline:e.dueDate,targetText:e.targetText,achievementText:e.achievementText,initiativeId:String(e.initiativeId||''),initiative:e.initiative||'-',title:e.title||'-',journeys:arr(e.journeyScopes||e.journey),stations:arr(e.stations||e.station||e.airport),touchpoints:arr(e.touchpoints||e.touchpoint),pic:e.pic||'-',picUserId:e.picUserId||'',ownerUserId:e.ownerUserId||e.createdBy||'',unit:e.unit||'',sharedWithUserIds:e.sharedWithUserIds||[],start:e.startDate||e.date||'',due:e.endDate||'',status:e.status||'',progress:e.executionProgress??e.progress??e.real??null}));return out}
 function geGanttFilterValuesR15(){return {...geGanttStateR16.filters,station:geActivityQuery.station}}
 function filteredRows(){const f=geGanttFilterValuesR15();return projectRows().filter(r=>geActivityMatches(r)&&geOwnershipMatchesV1(r,window.GE_ACTIVITY_OWNER_FILTER||'mine')&&(!f.journey||r.journeys.includes(f.journey))&&(!f.touchpoint||r.touchpoints.some(x=>String(x).toLowerCase().includes(String(f.touchpoint).toLowerCase())))&&(!f.station||r.stations.includes(f.station))&&(!f.pic||String(r.pic||'')===f.pic)&&(!f.kind||String(r.kind||'')===f.kind)&&(!f.initiative||String(r.initiative||'')===f.initiative))}
-function geGanttFiltersR15(){const rows=projectRows(),uniq=a=>[...new Set(a.filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'id')),field=(id,label,vals,key)=>`<select id="${id}" data-gantt-filter="${key}"><option value="">${label}</option>${vals.map(v=>`<option value="${esc(v)}" ${geGanttFilterValuesR15()[key]===String(v)?'selected':''}>${esc(v)}</option>`).join('')}</select>`;return `<div class="ge-gantt-filterbar-r15">${geOwnershipOptionsV1()}${field('geGanttJourneyR15','Semua Journey Scope',journeys,'journey')}${field('geGanttTouchpointR15','Semua Touch Point',uniq((store().touchpoints||[]).map(x=>x.name).filter(Boolean)),'touchpoint')}${field('geGanttStationR15','Semua Station',stations(),'station')}${field('geGanttPicR15','Semua PIC',uniq(rows.map(r=>r.pic).filter(x=>x&&x!=='-')),'pic')}${field('geGanttKindR15','Semua Jenis Event',['Initiative','Milestone','Activity'],'kind')}${field('geGanttInitiativeR15','Semua Initiative',uniq(rows.map(r=>r.initiative).filter(x=>x&&x!=='-')),'initiative')}</div>`}
+function geGanttFiltersR15(){const rows=projectRows(),uniq=a=>[...new Set(a.filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'id')),field=(id,label,vals,key)=>`<select id="${id}" data-gantt-filter="${key}"><option value="">${label}</option>${vals.map(v=>`<option value="${esc(v)}" ${geGanttFilterValuesR15()[key]===String(v)?'selected':''}>${esc(v)}</option>`).join('')}</select>`;return `<div class="ge-gantt-filterbar-r15">${geOwnershipOptionsV1()}${field('geGanttJourneyR15','All Journey Scopes',journeys,'journey')}${field('geGanttTouchpointR15','All Touch Points',uniq((store().touchpoints||[]).map(x=>x.name).filter(Boolean)),'touchpoint')}${field('geGanttStationR15','All Stations',stations(),'station')}${field('geGanttPicR15','All PICs',uniq(rows.map(r=>r.pic).filter(x=>x&&x!=='-')),'pic')}${field('geGanttKindR15','All Record Types',['Initiative','Milestone','Activity'],'kind')}${field('geGanttInitiativeR15','All Initiatives',uniq(rows.map(r=>r.initiative).filter(x=>x&&x!=='-')),'initiative')}</div>`}
 function geBindGanttFiltersR15(){document.querySelectorAll('[data-gantt-filter]').forEach(el=>{el.onchange=()=>{geGanttStateR16.filters[el.dataset.ganttFilter]=el.value;if(el.dataset.ganttFilter==='station')geActivityQuery.station=el.value;window.geSetCalendarWorkspace(document.querySelector('#geWorkspaceTabsR10 button.active')?.dataset.view||'gantt')}})}
 function geDate(v){if(!v)return null;const d=new Date(v+'T00:00:00');return isNaN(d)?null:d}
 function geAddDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x}
@@ -10286,15 +10284,15 @@ function gantt(rows,tp){
    const a=intersects?new Date(Math.max(rawA,min)):null,b=intersects?new Date(Math.min(rawB,max)):null;
    const left=a?Math.max(0,Math.min(100,(a-min)/span*100)):0;
    const width=a&&b?Math.max(.7,Math.min(100-left,(b-a+864e5)/span*100)):.7;
-   const dueDate=geDate(r.kind==='Activity'?r.submissionDeadline:r.due);const dueInside=dueDate&&dueDate>=min&&dueDate<=max;
+   const point=r.kind!=='Activity'&&!r.start&&!!r.due;const dueDate=geDate(r.submissionDeadline);const dueInside=dueDate&&dueDate>=min&&dueDate<=max;
    const deadline=dueInside?Math.max(0,Math.min(100,(dueDate-min)/span*100)):null;
-   const movable=r.kind==='Activity'&&geV251Admin()&&rawA&&rawB&&rawA>=min&&rawB<=max&&!/completed|cancelled/i.test(r.status||'');
+   const movable=window.geCalendarCanEdit?.()&&rawA&&rawB&&rawA>=min&&rawB<=max&&!/completed|cancelled|canceled/i.test((r.status||'')+' '+(r.parentStatus||''));
    const band=(from,to,kind)=>{const x=geDate(from),y=geDate(to);if(!x||!y||y<min||x>max||y<x)return '';const l=Math.max(0,(x-min)/span*100),w=Math.min(100-l,Math.max(.7,(Math.min(y,max)-Math.max(x,min)+864e5)/span*100));return '<i class="ge-schedule-band '+kind+'" style="left:'+l+'%;width:'+w+'%" title="'+kind+'"></i>'};
    const bands=geGanttStateR16.showBaseline?band(r.scheduleBaseline?.startDate||r.scheduleBaseline?.date,r.scheduleBaseline?.endDate,'baseline')+band(r.actualStartDate,r.actualDate,'actual'):'';
    const tip=`${esc(r.title||'-')} • PIC: ${esc(r.pic||'-')} • ${esc(r.start||'-')} – ${esc(r.due||'-')} • ${esc(r.status||'-')}`;
-   return `<button class="ge-gantt-label-r13 ${r.kind.toLowerCase()}" data-gantt-id="${esc(r.id)}" onclick="geV2554OpenGanttItem('${esc(r.id)}')"><i class="${r.kind.toLowerCase()}"></i><span>${esc(geGanttStateR16.group==='category'?geActivityCategory(r)+' · '+r.title:geGanttStateR16.group==='program'?(r.activityProgram||'Unassigned')+' · '+r.title:geGanttStateR16.group==='station'?r.stations.join(', ')+' · '+r.title:r.title)}</span></button><button class="ge-gantt-deadline-r13" onclick="geV2554OpenGanttItem('${esc(r.id)}')">${esc((r.kind==='Activity'?r.submissionDeadline:r.due)||'—')}</button><div class="ge-gantt-track-r13">${todayLine}${bands}${intersects?`<button aria-label="${tip}" data-gantt-tip="${tip}" data-gantt-id="${esc(r.id)}" onclick="geV2554OpenGanttItem('${esc(r.id)}')" class="ge-gantt-bar-r13 ${r.kind.toLowerCase()}${movable?' ge-plan-movable':''}" ${movable?`data-plan-move="1" data-start="${esc(r.start)}" data-end="${esc(r.due)}" data-days="${span/864e5}"`:''} style="left:${left}%;width:${width}%"></button>`:''}${deadline!==null?`<i class="ge-gantt-deadline-marker-r16 ${r.kind.toLowerCase()}" style="left:${deadline}%" aria-label="Deadline ${esc(r.kind==='Activity'?r.submissionDeadline:r.due)}"></i>`:''}</div>`;
+   return `<button class="ge-gantt-label-r13 ${r.kind.toLowerCase()}" data-gantt-id="${esc(r.id)}" onclick="geV2554OpenGanttItem('${esc(r.id)}')"><i class="${r.kind.toLowerCase()}"></i><span>${esc(geGanttStateR16.group==='category'?geActivityCategory(r)+' · '+r.title:geGanttStateR16.group==='program'?(r.activityProgram||'Unassigned')+' · '+r.title:geGanttStateR16.group==='station'?r.stations.join(', ')+' · '+r.title:r.title)}</span></button><button class="ge-gantt-deadline-r13" ${r.kind==='Activity'?`onclick="geV2554OpenGanttItem('${esc(r.id)}')"`:`data-project-schedule="${esc(r.id)}" title="View schedule history"`}>${esc((r.kind==='Activity'?r.submissionDeadline:r.due)||'—')}</button><div class="ge-gantt-track-r13">${todayLine}${bands}${intersects?`<button aria-label="${tip}" data-gantt-tip="${tip}" data-gantt-id="${esc(r.id)}" onclick="geV2554OpenGanttItem('${esc(r.id)}')" class="ge-gantt-bar-r13 ${r.kind.toLowerCase()}${movable?' ge-plan-movable':''}${point?' ge-plan-point':''}" ${movable?`data-plan-move="1" data-start="${esc(r.start||r.due)}" data-end="${esc(r.due||r.start)}" data-plan-point="${point?1:0}" data-days="${span/864e5}"`:''} style="left:${left}%;width:${width}%"></button>`:''}${deadline!==null&&!point?`<i class="ge-gantt-deadline-marker-r16 ${r.kind.toLowerCase()}" style="left:${deadline}%" aria-label="Deadline ${esc(r.kind==='Activity'?r.submissionDeadline:r.due)}"></i>`:''}</div>`;
  }).join('')||'<div class="ge-gantt-empty-r13">No scheduled records.</div>';
- return `<div class="ge-gantt-r13"><div class="ge-gantt-title-r13"><div><b>Gantt Project Tracking</b><small>${min.toLocaleDateString('id-ID')} – ${max.toLocaleDateString('id-ID')}</small></div><div class="ge-gantt-legend-r13"><span class="initiative">Initiative</span><span class="milestone">Milestone</span><span class="activity">Activity</span>${geGanttStateR16.showBaseline?'<span class="baseline">Baseline</span><span class="actual">Actual</span>':''}</div></div><div class="ge-gantt-grid-r13"><div class="ge-gantt-head-r13 ge-gantt-project-head-r13"><button onclick="geGanttSortR13('title')">Project / Milestone / Activity${arrow('title')}</button><i class="ge-gantt-resize-r13" title="Drag to resize column"></i></div><div class="ge-gantt-head-r13 ge-gantt-deadline-head-r13"><button onclick="geGanttSortR13('due')">Deadline${arrow('due')}</button></div><div class="ge-gantt-periods-r13">${heads}</div>${body}</div><div id="geGanttTooltipR17" class="ge-gantt-tooltip-r17" role="tooltip"></div></div>`;
+ return `<div class="ge-gantt-r13"><div class="ge-gantt-title-r13"><div><b>Gantt Project Tracking</b><small>${min.toLocaleDateString('en-GB')} – ${max.toLocaleDateString('en-GB')}</small></div><div class="ge-gantt-legend-r13"><span class="initiative">Initiative</span><span class="milestone">Milestone</span><span class="activity">Activity</span>${geGanttStateR16.showBaseline?'<span class="baseline">Baseline</span><span class="actual">Actual</span>':''}</div></div><div class="ge-gantt-grid-r13"><div class="ge-gantt-head-r13 ge-gantt-project-head-r13"><button onclick="geGanttSortR13('title')">Project / Milestone / Activity${arrow('title')}</button><i class="ge-gantt-resize-r13" title="Drag to resize column"></i></div><div class="ge-gantt-head-r13 ge-gantt-deadline-head-r13"><button onclick="geGanttSortR13('due')">Deadline${arrow('due')}</button></div><div class="ge-gantt-periods-r13">${heads}</div>${body}</div><div id="geGanttTooltipR17" class="ge-gantt-tooltip-r17" role="tooltip"></div></div>`;
 }
 
 // Use the existing Gantt bar and Activity Editor; drag only changes a draft.
@@ -10303,13 +10301,25 @@ function geMoveActivityDates(start,end,days,mode){
  const result={startDate:shift(start,mode==='end'?0:days),endDate:shift(end,mode==='start'?0:days)};
  return result.startDate>result.endDate?null:result;
 }
+function geOpenGanttScheduleDraft(id,draft=null){
+ const row=projectRows().find(r=>r.id===id);if(!row)return;
+ if(row.kind==='Activity')return window.geCalOpenActivityV2535?.(id,draft);
+ const parent=(store().initiatives||[]).find(i=>String(i.id)===row.initiativeId);if(!parent)return;
+ if(draft&&!window.geCalendarCanEdit?.())return;
+ const previous={start:row.start,end:row.due},expectedSchedule=geProjectScheduleVector(parent),expectedRevision=Number(parent.projectPlanRevision||0);
+ const dateText=(a,b)=>a&&a!==b?esc(a)+' – '+esc(b):esc(b||a||'—');
+ document.getElementById('geProjectScheduleModal')?.remove();
+ const modal=document.createElement('div');modal.id='geProjectScheduleModal';modal.className='modal-backdrop show';modal.innerHTML=`<div class="modal-card" role="dialog" aria-modal="true" aria-label="Project schedule"><button type="button" class="modal-x" data-close aria-label="Close">×</button><h2>${draft?'Confirm Schedule Change':'Schedule History'}</h2><p>${esc(row.kind)} · ${esc(row.title)}</p><div class="ge-project-plan-compare"><div><small>Current schedule</small><strong>${dateText(previous.start,previous.end)}</strong></div>${draft?`<div><small>Proposed schedule</small><strong>${dateText(draft.startDate,draft.endDate)}</strong></div>`:''}</div>${draft?'<label for="geProjectScheduleReason">Reason for change *</label><textarea id="geProjectScheduleReason" rows="3"></textarea>':''}<h3>Plan History</h3><div class="ge-project-plan-history">${(parent.projectPlanHistory||[]).slice().reverse().map(h=>`<article><strong>Revision ${esc(h.revision)} · ${esc(h.kind||'Schedule')}</strong><small>${esc(h.at)} · ${esc(h.actorName||h.actorId)} (${esc(h.actorRole||'')})</small><div>${esc(h.reason||'')}</div>${h.before&&h.after?`<div>${dateText(h.before.start,h.before.end)} → ${dateText(h.after.start,h.after.end)}</div>`:'<details><summary>Schedule changes</summary><pre>'+esc(JSON.stringify({before:h.beforeSchedule,after:h.afterSchedule},null,2))+'</pre></details>'}</article>`).join('')||'<p>No recorded changes.</p>'}</div><p data-error role="alert"></p><div class="modal-actions ge-project-plan-actions">${draft?'<button type="button" class="ge-btn primary" data-confirm>Confirm Change</button>':''}<button type="button" class="ge-btn" data-close>${draft?'Cancel':'Close'}</button></div></div>`;
+ document.body.appendChild(modal);let saving=false;modal.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{if(!saving)modal.remove()});const confirmButton=modal.querySelector('[data-confirm]');if(confirmButton)confirmButton.onclick=async()=>{if(saving)return;const reason=modal.querySelector('textarea').value.trim(),error=modal.querySelector('[data-error]');if(!reason){error.textContent='Enter the reason for this change.';return}saving=true;confirmButton.disabled=true;error.textContent='';try{await window.GEStore.saveRecord('initiatives','UPDATE',String(parent.id),{projectScheduleRequest:{kind:row.kind,index:row.milestoneIndex??-1,expectedRevision,expectedSchedule,startDate:draft.startDate,endDate:draft.endDate,reason}});modal.remove();window.geSetCalendarWorkspace('gantt')}catch(e){error.textContent=e.message||'Unable to save schedule.'}finally{saving=false;confirmButton.disabled=false}};
+}
 function geBindGanttPlanDrag(){
+ document.querySelectorAll('[data-project-schedule]').forEach(b=>b.onclick=()=>geOpenGanttScheduleDraft(b.dataset.projectSchedule));
  document.querySelectorAll('[data-plan-move]').forEach(bar=>{
   let active=null,blocked=false;
   bar.onpointerdown=e=>{
    if(e.button!==0)return;
-   const rect=bar.getBoundingClientRect(),track=bar.parentElement.getBoundingClientRect(),offset=e.clientX-rect.left,edge=Math.min(8,rect.width/3);
-   active={pointer:e.pointerId,x:e.clientX,mode:offset<edge?'start':offset>rect.width-edge?'end':'move',dayWidth:track.width/Number(bar.dataset.days),delta:0,left:bar.style.left,width:bar.style.width,rect,track};
+   const rect=bar.getBoundingClientRect(),track=bar.parentElement.getBoundingClientRect(),offset=e.clientX-rect.left,edge=rect.width<12?0:Math.min(8,rect.width/3);
+   active={pointer:e.pointerId,x:e.clientX,mode:bar.dataset.planPoint==='1'?'move':offset<edge?'start':offset>rect.width-edge?'end':'move',dayWidth:track.width/Number(bar.dataset.days),delta:0,left:bar.style.left,width:bar.style.width,rect,track};
    bar.setPointerCapture?.(e.pointerId);e.preventDefault();
   };
   bar.addEventListener('pointermove',e=>{
@@ -10320,7 +10330,7 @@ function geBindGanttPlanDrag(){
    bar.style.left=(l+(active.mode==='end'?0:change))+'%';bar.style.width=(w+(active.mode==='start'?-change:active.mode==='end'?change:0))+'%';
    bar.classList.add('ge-plan-draft');
   });
-  const finish=(e,cancel)=>{if(!active||e.pointerId!==active.pointer)return;const d=active;active=null;bar.style.left=d.left;bar.style.width=d.width;bar.classList.remove('ge-plan-draft');if(d.delta){blocked=true;setTimeout(()=>blocked=false,300)}if(cancel||!d.delta)return;const draft=geMoveActivityDates(bar.dataset.start,bar.dataset.end,d.delta,d.mode);if(draft)window.geCalOpenActivityV2535?.(bar.dataset.ganttId,draft)};
+  const finish=(e,cancel)=>{if(!active||e.pointerId!==active.pointer)return;const d=active;active=null;bar.style.left=d.left;bar.style.width=d.width;bar.classList.remove('ge-plan-draft');if(d.delta){blocked=true;setTimeout(()=>blocked=false,300)}if(cancel||!d.delta)return;const draft=geMoveActivityDates(bar.dataset.start,bar.dataset.end,d.delta,d.mode);if(draft){if(bar.dataset.planPoint==='1')draft.startDate='';geOpenGanttScheduleDraft(bar.dataset.ganttId,draft)}};
   bar.addEventListener('pointerup',e=>finish(e,false));bar.addEventListener('pointercancel',e=>finish(e,true));
   bar.onclick=e=>{if(blocked){e.preventDefault();return}window.geV2554OpenGanttItem(bar.dataset.ganttId)};
  });
@@ -10342,7 +10352,19 @@ function geExportActivityImage(view){
  const ganttView=view==='gantt',base=window.geV251CalDate instanceof Date?window.geV251CalDate:new Date(),mode=window.GE_CAL_VIEW_R2||'month';
  let rows,min,max;
  if(ganttView){rows=filteredRows();({min,max}=geScaleRangeR16(rows));rows=geGanttGroupedRows(rows.filter(r=>geGanttStateR16.scale==='default'||(geDate(r.start||r.due)&&geDate(r.due||r.start)>=min&&geDate(r.start||r.due)<=max)))}
- else {min=new Date(base.getFullYear(),base.getMonth(),1);max=new Date(base.getFullYear(),base.getMonth()+1,0);if(mode==='year'){min=new Date(base.getFullYear(),0,1);max=new Date(base.getFullYear(),11,31)}else if(mode==='quarter'){min=new Date(base.getFullYear(),0,1);max=new Date(base.getFullYear(),11,31)}else if(mode==='week'){min=new Date(base);min.setDate(base.getDate()-base.getDay());max=new Date(min);max.setDate(min.getDate()+6)}else if(mode==='day'){min=max=base}rows=geCalFilteredV2533().filter(r=>r.date&&(mode==='agenda'||(r.date.slice(0,10)>=iso(min)&&r.date.slice(0,10)<=iso(max)))).sort((a,b)=>String(a.date).localeCompare(String(b.date)))}
+ else { [min,max]=window.gePlannerRange(base,mode);const events=geCalFilteredV2533();rows=mode==='agenda'?events:window.gePlannerRows(events,iso(min),iso(max));}
+ if(!ganttView&&['year','quarter','timeline'].includes(mode)){
+ const canvas=document.createElement('canvas'),year=base.getFullYear(),months=Array.from({length:12},(_,m)=>window.gePlannerMonthRows(rows,year,m)),cols=mode==='quarter'?3:4,cell=mode==='quarter'?520:390;
+ const categories=[...new Set(rows.map(geActivityCategory))].sort();
+ const heights=Array.from({length:12/cols},(_,i)=>Math.max(110,...months.slice(i*cols,(i+1)*cols).map(a=>a.length*39+58)));
+ canvas.width=1600;canvas.height=mode==='timeline'?130+Math.max(1,categories.length)*42:100+heights.reduce((a,b)=>a+b+12,0);
+ if(canvas.height>14000){alert('Select a category to export a smaller image.');return}
+ const c=canvas.getContext('2d');if(!c)return alert('Image export is unavailable.');c.fillStyle='#fff';c.fillRect(0,0,canvas.width,canvas.height);c.fillStyle='#123e60';c.fillRect(0,0,1600,76);c.fillStyle='#fff';c.font='bold 25px sans-serif';c.fillText('G-Exp | '+year+' '+(mode==='year'?'Annual Planner':mode==='quarter'?'Quarterly Planner':'Category Timeline'),20,45);
+ const monthName=m=>new Date(year,m,1).toLocaleDateString('en-US',{month:'short'});
+ if(mode==='timeline'){c.fillStyle='#123e60';c.font='bold 16px sans-serif';c.fillText('Category',20,106);for(let m=0;m<12;m++)c.fillText(monthName(m),330+m*102,106);categories.forEach((cat,i)=>{const y=124+i*42;c.fillStyle=i%2?'#f3f7fa':'#fff';c.fillRect(0,y,1600,40);c.fillStyle='#123e60';c.fillText(cat,20,y+25,295);months.forEach((a,m)=>{const items=a.filter(e=>geActivityCategory(e)===cat);c.fillStyle=items.length?window.gePlannerColor(items[0]):'#738493';c.fillText(items.length?String(items.length):'—',350+m*102,y+25)})})}
+ else{let y=92;heights.forEach((h,i)=>{for(let j=0;j<cols;j++){const m=i*cols+j,x=12+j*(cell+8),items=months[m];c.strokeStyle='#cdd9e4';c.strokeRect(x,y,cell,h);c.fillStyle='#123e60';c.font='bold 19px sans-serif';c.fillText((mode==='quarter'?'Q'+(i+1)+' · ':'')+monthName(m)+' · '+items.length,x+12,y+27);if(!items.length){c.font='14px sans-serif';c.fillText('No scheduled activities',x+12,y+55)}items.forEach((e,k)=>{const yy=y+42+k*39;c.fillStyle='#f3f7fa';c.fillRect(x+8,yy,cell-16,36);c.fillStyle=window.gePlannerColor(e);c.fillRect(x+8,yy,3,36);c.font='12px sans-serif';c.fillText(window.gePlannerDateLabel(e)+' · '+geActivityCategory(e),x+16,yy+13,cell-28);c.fillStyle='#123e60';c.font='bold 14px sans-serif';c.fillText(e.title||'Untitled',x+16,yy+29,cell-28)})}y+=h+12})}
+ canvas.toBlob(blob=>{if(!blob)return alert('Image creation failed.');const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='G-Exp-'+mode+'-'+year+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)},'image/png');return;
+ }
  if(!ganttView&&['month','week'].includes(mode)){
    const events=geCalFilteredV2533(),first=new Date(min);if(mode==='month')first.setDate(1-first.getDay());
    const weeks=mode==='week'?1:6,days=Array.from({length:weeks*7},(_,i)=>{const d=new Date(first);d.setDate(first.getDate()+i);return {d,items:events.filter(e=>geCalendarOccurs(e,iso(d)))}});

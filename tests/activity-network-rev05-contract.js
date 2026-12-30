@@ -20,7 +20,8 @@ const block=r.slice(r.indexOf('const geActivityQuery='),r.indexOf('function geAc
 const arr=r.slice(r.indexOf('function geCalArrV2533('),r.indexOf('function geCalScopesV2533('));
 const metric=r.slice(r.indexOf('function geOutputRate('),r.indexOf('function geActivityReport('));
 const occurs=r.slice(r.indexOf('function geCalendarOccurs('),r.indexOf('function geCalEventHTMLV2533('));
-vm.runInContext(arr+block+metric+occurs+'\nthis.activity={geActivityQuery,geActivityMatches,geActivityCategory,geOutputRate,geCalendarOccurs}',ctx);
+const bounds=r.slice(r.indexOf('function gePlannerBounds('),r.indexOf('function gePlannerRows('));
+vm.runInContext(arr+block+metric+bounds+occurs+'\nthis.activity={geActivityQuery,geActivityMatches,geActivityCategory,geOutputRate,geCalendarOccurs}',ctx);
 const a=ctx.activity,activity={activityCategory:'Training',activitySubcategory:'Service',activityProgram:'Festive',airport:'DPS',startDate:'2027-01-05',endDate:'2027-01-08',date:'2027-01-05',eventType:'manual',outputUnit:'Participants',outputTarget:100,outputActual:80,status:'Completed'};
 Object.assign(a.geActivityQuery,{category:'Training',subcategory:'Service',program:'Festive',station:'DPS',from:'2027-01-07',to:'2027-01-09'});
 assert(a.geActivityMatches(activity));assert(!a.geActivityMatches({...activity,airport:'CGK'}));assert(!a.geActivityMatches({...activity,activityCategory:'Decoration'}));assert(!a.geActivityMatches({...activity,startDate:'2027-02-01',endDate:'2027-02-03'}));

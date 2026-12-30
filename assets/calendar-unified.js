@@ -83,39 +83,7 @@ window.geCalBuildFiltersV2533=function(){
  const station=document.getElementById('geCalStationV252');
  if(station&&!stationFromLinkApplied){const query=new URLSearchParams(location.search),value=keyStation(query.get('station'));if(value&&Array.from(station.options).some(o=>o.value===value)){station.value=value;if(window.geActivityQuery)window.geActivityQuery.station=value;stationFromLinkApplied=true;}}
 };
-const baseRender=window.geCalRenderV2533;
-const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const quarters=['Q1','Q2','Q3','Q4'];
-function quarterly(){
- const grid=document.getElementById('geCalendarV251');if(!grid)return;
- const agenda=document.getElementById('geCalendarAgendaR2');if(agenda)agenda.style.display='none';grid.style.display='';
- const date=window.geV251CalDate instanceof Date?window.geV251CalDate:new Date(),year=date.getFullYear();
- const rows=window.geCalFilteredV2533();
- const title=document.getElementById('geCalendarTitleV251');if(title)title.textContent=`Quarterly Control · ${year}`;
- grid.className='ge-unified-quarter-grid';
- grid.innerHTML=quarters.map((q,qi)=>`<section class="ge-unified-quarter" aria-label="${q}"><h3>${q}</h3><div class="ge-unified-months">${[qi*3,qi*3+1,qi*3+2].map(m=>{
-  const prefix=`${year}-${String(m+1).padStart(2,'0')}`;
-  const found=rows.filter(e=>str(e.date).startsWith(prefix));
-  return `<section class="ge-unified-month"><h4>${months[m]}</h4>${found.length?found.slice(0,8).map(e=>`<button type="button" class="ge-unified-event" data-unified-id="${esc(e.id)}" title="${esc(e.title)}"><span class="ge-unified-station">${esc(e.airport||'—')}</span><small>${esc(e.sourceLabel||e.category||'Event')}</small></button>`).join('')+(found.length>8?`<button type="button" class="ge-unified-more" data-unified-month="${prefix}">+${found.length-8} more</button>`:''):'<span class="ge-unified-empty">—</span>'}</section>`;
- }).join('')}</div></section>`).join('');
- grid.querySelectorAll('[data-unified-id]').forEach(button=>button.addEventListener('click',()=>window.geCalOpenDetailV2533(button.dataset.unifiedId)));
- grid.querySelectorAll('[data-unified-month]').forEach(button=>button.addEventListener('click',()=>window.geCalShowListV2533(`Events ${button.dataset.unifiedMonth}`,rows.filter(e=>str(e.date).startsWith(button.dataset.unifiedMonth)))));
- const summary=document.getElementById('geCalendarSummaryV251');if(summary)summary.innerHTML=`<span>${rows.filter(e=>str(e.date).startsWith(year+'-')).length} events in ${year}</span><span>All categories follow active filters</span>`;
- window.geCalRenderKPIV2533?.();
-}
-window.geCalRenderV2533=function(){if(window.GE_CAL_VIEW_R2==='quarter')return quarterly();return baseRender();};
-const baseMove=window.geCalMoveV2533;
-window.geCalMoveV2533=function(n){if(window.GE_CAL_VIEW_R2==='quarter'){
- const d=window.geV251CalDate instanceof Date?window.geV251CalDate:new Date();
- window.geV251CalDate=new Date(d.getFullYear()+Number(n),0,1);return window.geCalRenderV2533();
-}return baseMove(n)};
-function addQuarterButton(){
- const existing=document.querySelector('[data-cal-view="year"]');
- if(!existing||document.querySelector('[data-cal-view="quarter"]'))return;
- const button=document.createElement('button');button.type='button';button.className=existing.className.replace(/\bactive\b/g,'').trim();button.dataset.calView='quarter';button.textContent='Quarter';button.addEventListener('click',()=>{
-  window.GE_CAL_VIEW_R2='quarter';document.querySelectorAll('[data-cal-view]').forEach(el=>el.classList.toggle('active',el===button));window.geCalRenderV2533();
- });existing.after(button);
-}
+// Quarter, Year and Timeline use the canonical planner renderer in the business runtime.
 const baseDetail=window.geCalOpenDetailV2533;
 window.geCalOpenDetailV2533=function(id){
  baseDetail(id);
@@ -126,8 +94,6 @@ window.geCalOpenDetailV2533=function(id){
  if(e.sourcePage){const a=document.createElement('a');a.className='ge-btn secondary';a.href=`app.html?page=${encodeURIComponent(e.sourcePage)}`;a.textContent='Open source module';extra.append(a)}
  body.append(extra);
 };
-const baseFilterRender=window.geCalRenderV2533;
-window.geCalRenderV2533=function(){addQuarterButton();return baseFilterRender()};
 async function hydrateExtra(){
  if(!window.GEStore?.hydrate||!document.getElementById('geCalendarV251'))return;
  // Each collection is independent. A failed/unavailable domain must never block initiative calendar.
@@ -136,7 +102,7 @@ async function hydrateExtra(){
  window.geCalBuildFiltersV2533?.();window.geCalRenderV2533?.();
 }
 let started=false;
-function start(){if(started||!document.getElementById('geCalendarV251'))return;started=true;addQuarterButton();
+function start(){if(started||!document.getElementById('geCalendarV251'))return;started=true;
  if(window.GEStore?.waitAuth)window.GEStore.waitAuth().then(hydrateExtra).catch(()=>{});
  else hydrateExtra();
 }

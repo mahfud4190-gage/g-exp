@@ -55,4 +55,40 @@ function validateActivityDependencies(id,next,rows){
  walk(String(id));
  for(const row of rows)if(depIds(row).includes(String(id)))walk(String(row.id));
 }
-module.exports={prepareActivityPlan,validateActivityDependencies};
+// Initiative / workflow schedules remain owned by the initiative document.
+const projectDates=r=>({start:String(r.startDate||''),end:String(r.endDate||r.dueDate||r.due||r.date||''),due:String(r.dueDate||r.due||r.date||'')});
+const milestoneList=r=>Array.isArray(r.workflow)?r.workflow:Array.isArray(r.milestones)?r.milestones:[];
+const scheduleVector=r=>({initiative:projectDates(r),milestones:milestoneList(r).map(w=>({title:String(w.title||w.name||''),...projectDates(w)}))});
+function prepareProjectSchedule(prev,request,actor,now=new Date().toISOString()){
+ if(!request||!['Initiative','Milestone'].includes(request.kind))fail('Invalid schedule target.','PLAN_TARGET_INVALID');
+ if(Number(request.expectedRevision)!==Number(prev.projectPlanRevision||0)||JSON.stringify(request.expectedSchedule)!==JSON.stringify(scheduleVector(prev)))fail('Project schedule changed. Refresh before saving.','PLAN_CONFLICT',409);
+ const reason=String(request.reason||'').trim();if(!reason)fail('A reason is required.','PLAN_REASON_REQUIRED');
+ const index=request.kind==='Milestone'?Number(request.index):-1,steps=milestoneList(prev),target=index<0?prev:steps[index];
+ if(!target||request.kind==='Milestone'&&(!Number.isInteger(index)||index<0))fail('Milestone no longer exists.','PLAN_TARGET_INVALID');
+ if(/completed|cancelled|canceled/i.test(target.status||'')||/completed|cancelled|canceled/i.test(prev.status||''))fail('Completed or cancelled plans are locked.','PLAN_LOCKED',409);
+ const old=projectDates(target),start=String(request.startDate||''),end=String(request.endDate||'');
+ if(!iso(end)||(start&&!iso(start))||(start&&start>end)||(!old.start&&start)||(old.start&&!start))fail('Invalid planned interval.','PLAN_RANGE_INVALID');
+ // Due-only records remain due-only. A separate submission deadline is not moved.
+ const changed={...target};
+ if(old.start)changed.startDate=start;
+ if(target.endDate)changed.endDate=end;
+ else if(target.dueDate)changed.dueDate=end;
+ else if(target.due)changed.due=end;
+ else if(target.date)changed.date=end;
+ else changed.dueDate=end;
+ if(target.endDate&&old.due===old.end){if(target.dueDate)changed.dueDate=end;if(target.due)changed.due=end;if(target.date)changed.date=end}
+ const patch=index<0?Object.fromEntries(['startDate','endDate','dueDate','due','date'].filter(k=>k in changed&&changed[k]!==target[k]).map(k=>[k,changed[k]])):{[Array.isArray(prev.workflow)?'workflow':'milestones']:steps.map((w,i)=>i===index?changed:w)};
+ const candidate={...prev,...patch};
+ const bounds=projectDates(candidate);
+ for(const w of milestoneList(candidate)){const b=projectDates(w);if((bounds.start&&b.start&&b.start<bounds.start)||(bounds.start&&b.end&&b.end<bounds.start)||(bounds.end&&b.end&&b.end>bounds.end))fail('Milestone dates fall outside the initiative plan. Adjust the related record first.','PLAN_DEPENDENCY_CONFLICT')}
+ const entry={revision:Number(prev.projectPlanRevision||0)+1,action:'Schedule Updated',kind:request.kind,index,title:String(target.title||target.name||''),at:now,actorId:String(actor.id),actorName:actor.name||actor.username||actor.email||String(actor.id),actorRole:actor.role,username:actor.username||actor.email||'',reason,before:old,after:projectDates(changed),beforeSchedule:scheduleVector(prev),afterSchedule:scheduleVector(candidate)};
+ return {patch:{...patch,projectPlanRevision:entry.revision,projectPlanBaseline:prev.projectPlanBaseline||scheduleVector(prev),projectPlanHistory:[...(Array.isArray(prev.projectPlanHistory)?prev.projectPlanHistory:[]),entry]},entry};
+}
+function recordSourceProjectSchedule(prev,patch,actor,now=new Date().toISOString()){
+ const clean={...patch};for(const k of ['projectPlanRevision','projectPlanBaseline','projectPlanHistory','projectScheduleRequest'])delete clean[k];
+ const before=scheduleVector(prev),after=scheduleVector({...prev,...clean});
+ if(JSON.stringify(before)===JSON.stringify(after))return {patch:clean,entry:null};
+ const entry={revision:Number(prev.projectPlanRevision||0)+1,action:'Schedule Updated',kind:'Source editor',at:now,actorId:String(actor.id),actorName:actor.name||actor.username||actor.email||String(actor.id),actorRole:actor.role,username:actor.username||actor.email||'',reason:'Schedule changed in source editor',beforeSchedule:before,afterSchedule:after};
+ return {patch:{...clean,projectPlanRevision:entry.revision,projectPlanBaseline:prev.projectPlanBaseline||before,projectPlanHistory:[...(Array.isArray(prev.projectPlanHistory)?prev.projectPlanHistory:[]),entry]},entry};
+}
+module.exports={prepareActivityPlan,validateActivityDependencies,prepareProjectSchedule,recordSourceProjectSchedule,scheduleVector};
