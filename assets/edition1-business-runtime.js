@@ -8315,7 +8315,7 @@ function geCalFilteredV2533(){
   );
 }
 
-function geCalendarOccurs(e,iso){const start=e.eventType==='manual'?(e.startDate||e.date):e.date,end=e.eventType==='manual'?(e.endDate||e.date):e.date;return !!start&&!!end&&start.slice(0,10)<=iso&&end.slice(0,10)>=iso}
+function geCalendarOccurs(e,iso){const start=e.eventType==='manual'?(e.startDate||e.date):e.date,end=e.eventType==='manual'?(e.endDate||start):e.date;return !!start&&!!end&&start.slice(0,10)<=iso&&end.slice(0,10)>=iso}
 function geCalEventHTMLV2533(e){
   return `<button type="button" class="cal-event-v251 ${geCalEscV2533(e.eventType||'')}" data-activity-category="${geCalEscV2533(geActivityCategory(e))}"
     onclick='geCalOpenDetailV2533(${JSON.stringify(String(e.id))})'>
@@ -8629,7 +8629,16 @@ window.addEventListener('DOMContentLoaded',()=>{
    ============================================================== */
 function geCalElV2535(id){return document.getElementById(id)}
 
-const GE_ACTIVITY_CATEGORIES=['Training','Thematic','Decoration','Monitoring','Assessment','Meeting','Inspection','Implementation','Due Date','Milestone','Other','Unclassified'];
+const GE_ACTIVITY_CATALOG={
+ Training:['Service Excellence','Product Knowledge','Grooming','Refresher Training'],
+ 'Thematic Program':['Ramadan','Eid al-Fitr','Christmas & New Year','Independence Day'],
+ Decoration:['Seasonal Decoration','Lounge Decoration','Airport Branding'],
+ Monitoring:['Station Visit','Service Inspection','Assessment'],
+ Measurement:['CSI','NPS','Service Performance'],
+ Development:['Facility Improvement','Service Improvement','Digitalization'],
+ 'Meeting & Coordination':['BO Coordination','Provider Meeting','Management Review'],
+ 'Campaign & Activation':['Customer Engagement','Service Campaign']
+};
 const GE_NO_JOURNEY='Tidak Terkait Journey'; // legacy persisted key; English display only.
 function geCalActivityPickerV2535(row){
   const scopes=geCalScopesV2533(row);
@@ -8639,173 +8648,160 @@ function geCalActivityPickerV2535(row){
   window.GEFormPicker.mount('geCalJourneyEditV2535',[...new Set([...GE_JOURNEY_OPTIONS_V252,GE_NO_JOURNEY,...scopes])],scopes,{exclusive:GE_NO_JOURNEY,display:v=>v===GE_NO_JOURNEY?'Not Related to Journey':v});
   window.GEFormPicker.mount('geCalTouchEditV2535',points,selected);
 }
-function geCalActivityCategoryOptionsV2535(e){
-  const sel=geCalElV2535('geV251EventCategory');if(!sel)return;
-  const selected=e?.activityCategory||e?.category||'';
-  const categories=geCalUniqueV2533([...GE_ACTIVITY_CATEGORIES,...(data.events||[]).map(x=>x.activityCategory||x.category||''),selected]);
-  sel.innerHTML='<option value="">Select category</option>'+categories.map(v=>`<option value="${geCalEscV2533(v)}">${geCalEscV2533(v)}</option>`).join('');
-  sel.value=selected;
+
+function geActivityTab(tab){
+ const modal=geCalElV2535('geV251EventModal');
+ modal.querySelectorAll('[data-activity-panel]').forEach(x=>x.hidden=x.dataset.activityPanel!==tab);
+ modal.querySelectorAll('[data-activity-tab]').forEach(x=>{x.classList.toggle('active',x.dataset.activityTab===tab);x.setAttribute('aria-selected',String(x.dataset.activityTab===tab))});
 }
-
-function geCalPopulateActivitySelectorsV2535(e){
-  const initSel=geCalElV2535('geCalInitiativeV2535');
-  if(initSel){
-    initSel.innerHTML='<option value="">No Linked Initiative</option>'+
-      (data.initiatives||[]).map(x=>`<option value="${geCalEscV2533(x.id)}">${geCalEscV2533(x.name||'-')}</option>`).join('');
-    if(e?.initiativeId&&!(data.initiatives||[]).some(x=>String(x.id)===String(e.initiativeId)))initSel.insertAdjacentHTML('beforeend',`<option value="${geCalEscV2533(e.initiativeId)}">Previously linked initiative</option>`);
-    initSel.value=e?.initiativeId||'';
-  }
-
-  geCalActivityPickerV2535(e);
-  geCalActivityCategoryOptionsV2535(e);
-
-  const typeSel=geCalElV2535('geCalActivityTypeV2535');
-  if(typeSel)typeSel.value=e?.initiativeId?'initiative':'standalone';
-  const set=(id,value)=>{const el=geCalElV2535(id);if(el)el.value=value??''};
-  set('geActivitySubcategory',e?.activitySubcategory);set('geActivityProgram',e?.activityProgram);set('geActivityUnit',e?.outputUnit);set('geActivityTarget',e?.outputTarget);set('geActivityActual',e?.outputActual);set('geActivityProgress',e?.executionProgress??e?.progress??e?.real);
-  set('geCalStartDateV2535',e?.startDate||e?.date||'');set('geCalEndDateV2535',e?.endDate||e?.date||'');set('geCalDueDateV2535',e?.dueDate||e?.date||'');set('geCalActualDateV2535',e?.actualDate||'');set('geCalPlanV2535',e?.plan??'');set('geCalEstimatedCostV2535',e?.estimatedCost??'');set('geCalBudgetV2535',e?.budget??'');set('geCalActualCostV2535',e?.actualCost??'');set('geCalStatusV2535',e?.status||'Not Started');set('geCalOutputV2535',e?.targetText||'');set('geCalAchievementV2535',e?.achievementText||'');
+function geActivityOptions(id,rows,value,placeholder){
+ const el=geCalElV2535(id);if(!el)return;
+ const unique=new Map(rows.map(r=>Array.isArray(r)?r:[r,r]).filter(r=>r[0]));
+ if(value&&!unique.has(value))unique.set(value,value+' (existing)');
+ el.innerHTML='<option value="">'+geCalEscV2533(placeholder||'Select')+'</option>'+[...unique].map(([v,l])=>'<option value="'+geCalEscV2533(v)+'">'+geCalEscV2533(l)+'</option>').join('');
+ el.value=value||'';
 }
-
-function geCalOpenActivityV2535(id=null){
-  const modal=geCalElV2535('geV251EventModal');
-  if(!modal){alert('Activity editor is unavailable.');return}
-
-  data.events=data.events||[];
-  const e=id?data.events.find(x=>String(x.id)===String(id)):null;
-
-  const saveButton=geCalElV2535('geCalSaveActivityBtnV2535');if(saveButton)saveButton.onclick=()=>geCalSaveActivityV2535();
-  delete modal.dataset.activityDraftId;
-
-  const set=(id,value)=>{
-    const el=geCalElV2535(id);
-    if(el)el.value=value??'';
-  };
-
-  set('geV251EventIdR2',e?.id||'');
-  const title=geCalElV2535('geV251EventModalTitleR2');
-  if(title)title.textContent=e?'Edit Activity':'Add Activity';
-
-  set('geV251EventTitle',e?.title||'');
-  set('geV251EventDate',e?.date||new Date().toLocaleDateString('en-CA'));
-  set('geV251EventTime',e?.time||'');
-  set('geV251EventAirport',e?.airport||'');
-  set('geV251EventPicR2',e?.pic||'');
-  set('geV251EventPriorityR2',e?.priority||'Normal');
-  set('geV251EventReminderR2',String(e?.reminder||0));
-  set('geV251EventRemark',e?.remark||'');
-
-  const del=geCalElV2535('geV251DeleteEventR2');
-  if(del)del.style.display=e?'':'none';
-
-  geCalPopulateActivitySelectorsV2535(e);
-  modal.classList.add('show');
-
-  /* focus confirms immediately to the operator that the modal is active */
-  setTimeout(()=>geCalElV2535('geV251EventTitle')?.focus(),50);
+function geActivityCatalog(){
+ const catalog=Object.fromEntries(Object.entries(GE_ACTIVITY_CATALOG).map(([k,v])=>[k,[...v]]));
+ for(const r of data.referenceCatalog||[])if(r.status!=='Inactive'){
+  if(r.kind==='activityCategory'&&r.name)catalog[r.name]??=[];
+  if(r.kind==='activitySubcategory'&&r.parentName&&r.name)(catalog[r.parentName]??=[]).push(r.name);
+ }
+ return catalog;
 }
-
+function geActivitySubcategories(value){
+ const category=geCalElV2535('geV251EventCategory').value,catalog=geActivityCatalog();
+ geActivityOptions('geActivitySubcategory',geCalUniqueV2533([...(catalog[category]||[]),...(data.events||[]).filter(x=>geActivityCategory(x)===category).map(x=>x.activitySubcategory)]),value,'Select subcategory');
+}
+function geActivityBudgetSummary(){
+ const row=(data.financialBudgets||[]).find(x=>String(x.id)===geCalElV2535('geActivityBudgetLink').value);
+ const display=(x)=>x==null?'—':geCalEscV2533(x);
+ geCalElV2535('geActivityBudgetSummary').innerHTML=row?'<div class="ge-activity-financial"><span>Currency <b>'+display(row.currency)+'</b></span><span>Proposed <b>'+display(row.proposedAmount)+'</b></span><span>Approved <b>'+display(row.revisedApprovedAmount??row.approvedAmount)+'</b></span></div>':'<p class="muted">No linked budget. Financial amounts are maintained in Budget & Financial.</p>';
+}
+function geActivityMetrics(row){
+ return Array.isArray(row?.outputMetrics)?row.outputMetrics:(row?.outputUnit||row?.outputTarget!=null||row?.outputActual!=null)?[{id:'legacy',name:row.targetText||'Output',unit:row.outputUnit||'',target:row.outputTarget??null,actual:row.outputActual??null}]:[];
+}
+function geAddActivityMetric(m={}){
+ const host=geCalElV2535('geActivityMetrics'),div=document.createElement('div');
+ div.className='ge-activity-metric';div.dataset.metricId=m.id||crypto.randomUUID();
+ const input=(name,label,value,type='text')=>'<label>'+label+'<input data-metric="'+name+'" type="'+type+'" '+(type==='number'?'min="0" step="any" ':'')+'value="'+geCalEscV2533(value??'')+'"></label>';
+ div.innerHTML=input('name','Output Name',m.name)+input('unit','Unit',m.unit)+input('target','Target',m.target,'number')+input('actual','Actual',m.actual,'number')+'<button type="button" class="btn" aria-label="Remove output">Remove</button>';
+ div.querySelector('button').onclick=()=>div.remove();host.append(div);
+}
+function geReadActivityMetrics(){
+ return [...geCalElV2535('geActivityMetrics').querySelectorAll('[data-metric-id]')].map(row=>{
+  const v=k=>row.querySelector('[data-metric="'+k+'"]').value.trim(),num=k=>v(k)===''?null:Number(v(k));
+  return {id:row.dataset.metricId,name:v('name'),unit:v('unit'),target:num('target'),actual:num('actual')};
+ });
+}
+function geActivityHistory(row){
+ const entries=Array.isArray(row?.planHistory)?row.planHistory:[];
+ const baseline=row?.scheduleBaseline;
+ const esc=geCalEscV2533,range=x=>esc(x?.startDate||x?.date||'—')+' – '+esc(x?.endDate||x?.date||'—');
+ const host=geCalElV2535('geActivityHistory');
+ host.innerHTML=(baseline?'<p><b>Original Baseline:</b> '+range(baseline)+'</p>':'<p class="muted">Baseline not recorded before this revision.</p>')+
+ (entries.length?'<div class="ge-detail-table-r10"><table data-table-manual="true"><thead><tr><th>Revision</th><th>Account / Role</th><th>Date & Time</th><th>Previous</th><th>Revised</th><th>Reason / Changes</th></tr></thead><tbody>'+[...entries].reverse().map(e=>'<tr><td>'+esc(e.revision)+'</td><td>'+esc(e.actorName)+'<br>'+esc(e.username||e.actorId)+'<br>'+esc(e.actorRole)+'</td><td>'+esc(e.at)+'</td><td>'+range(e.before)+'</td><td>'+range(e.after)+'</td><td>'+esc(e.reason||e.action)+'<br><details><summary>Changed fields</summary>'+Object.entries(e.changes||{}).map(([k,v])=>'<p><b>'+esc(k)+'</b>: '+esc(JSON.stringify(v.before))+' → '+esc(JSON.stringify(v.after))+'</p>').join('')+'</details></td></tr>').join('')+'</tbody></table></div>':'<p class="muted">No revision history available.</p>');
+}
+function geActivityScheduleValues(){
+ const v=id=>geCalElV2535(id).value;
+ return {date:v('geCalStartDateV2535'),startDate:v('geCalStartDateV2535'),endDate:v('geCalEndDateV2535'),dueDate:v('geCalDueDateV2535'),actualStartDate:v('geCalActualStart'),actualDate:v('geCalActualDateV2535'),time:v('geV251EventTime')};
+}
+function geActivityScheduleChanged(old,next){
+ return !!old&&['date','startDate','endDate','dueDate','actualStartDate','actualDate','time'].some(k=>String(old[k]??'')!==String(next[k]??''));
+}
+function geActivityScheduleComparison(){
+ const modal=geCalElV2535('geV251EventModal'),old=(data.events||[]).find(x=>String(x.id)===geCalElV2535('geV251EventIdR2').value);
+ const after=geActivityScheduleValues(),changed=geActivityScheduleChanged(old,after);
+ geCalElV2535('geActivityReasonLabel').hidden=!changed;
+ geCalElV2535('geActivityScheduleComparison').textContent=changed?'Previous: '+(old.startDate||old.date||'—')+' – '+(old.endDate||'—')+' | Proposed: '+(after.startDate||'—')+' – '+(after.endDate||'—'):'';
+ return changed;
+}
+function geCalOpenActivityV2535(id=null,proposal=null){
+ const modal=geCalElV2535('geV251EventModal');if(!modal)return;
+ const e=id?(data.events||[]).find(x=>String(x.id)===String(id)):null;
+ if(id&&!e)return;
+ if(!e&&!geV251Admin())return;
+ const set=(id,value)=>{const el=geCalElV2535(id);if(el)el.value=value??''};
+ const edit=geV251Admin();
+ delete modal.dataset.activityDraftId;modal.dataset.planRevision=String(e?.planRevision||0);
+ set('geV251EventIdR2',e?.id||'');
+ geCalElV2535('geV251EventModalTitleR2').textContent=e?'Activity Details':'Add Activity';
+ set('geV251EventTitle',e?.title);set('geV251EventTime',e?.time);set('geV251EventPriorityR2',e?.priority||'Normal');set('geV251EventReminderR2',e?.reminder||0);set('geV251EventRemark',e?.remark);
+ const cat=e?.activityCategory||e?.category||'';
+ geActivityOptions('geV251EventCategory',Object.keys(geActivityCatalog()),cat,'Select category');
+ geActivitySubcategories(e?.activitySubcategory);
+ geCalElV2535('geV251EventCategory').onchange=()=>geActivitySubcategories('');
+ const programs=[...(data.workPrograms||[]).map(x=>x.name||x.title),...(data.events||[]).map(x=>x.activityProgram),...(data.referenceCatalog||[]).filter(x=>x.kind==='activityProgram'&&x.status!=='Inactive').map(x=>x.name)];
+ geActivityOptions('geActivityProgram',geCalUniqueV2533(programs),e?.activityProgram,'No linked program');
+ geActivityOptions('geCalInitiativeV2535',(data.initiatives||[]).map(x=>[String(x.id),x.name||x.title||x.id]),e?.initiativeId,'No linked initiative');
+ set('geCalActivityTypeV2535',e?.initiativeId?'initiative':'standalone');
+ geCalElV2535('geCalInitiativeV2535').closest('label').hidden=!e?.initiativeId;
+ geActivityOptions('geV251EventAirport',[['__HO__','Head Office (no station)'],...(data.airports||[]).map(x=>{const code=x.code||x.stationCode||x.iata||x.airportCode;return [code,code+' — '+(x.city||x.name||x.airportName||code)]})],e?(e.airport||'__HO__'):'','Select station / area');
+ geActivityOptions('geV251EventPicR2',(data.users||[]).filter(x=>x.status!=='Inactive').map(x=>[String(x.id),x.name||x.username||x.email||x.id]),e?.picUserId||e?.pic,'Select account');
+ geCalActivityPickerV2535(e);
+ set('geCalStartDateV2535',proposal?.startDate??e?.startDate??e?.date??'');set('geCalEndDateV2535',proposal?.endDate??e?.endDate??'');set('geCalDueDateV2535',e?.dueDate);set('geCalActualStart',e?.actualStartDate);set('geCalActualDateV2535',e?.actualDate);set('geActivityReason','');
+ set('geActivityProgress',e?.executionProgress??e?.progress??e?.real);set('geCalStatusV2535',({'Not Started':'Planned','On Progress':'In Progress','Hold':'On Hold'}[e?.status]||e?.status||'Planned'));set('geCalOutputV2535',e?.targetText);set('geCalAchievementV2535',e?.achievementText);
+ geCalElV2535('geActivityMetrics').innerHTML='';geActivityMetrics(e).forEach(geAddActivityMetric);
+ geActivityOptions('geActivityWorkLink',(data.workActivities||[]).map(x=>[String(x.id),(x.akCode||'')+' '+(x.name||x.title||x.activityName||x.id)]),e?.workActivityId,'No linked work activity');
+ geActivityOptions('geActivityBudgetLink',(data.financialBudgets||[]).map(x=>[String(x.id),(x.businessCode||'')+' '+(x.name||x.title||x.budgetName||x.id)]),e?.budgetId,'No linked budget');
+ geCalElV2535('geActivityBudgetLink').onchange=geActivityBudgetSummary;geActivityBudgetSummary();
+ geActivityOptions('geActivityDependency',(data.events||[]).filter(x=>x.id!==e?.id).map(x=>[String(x.id),x.title]),e?.dependencyIds?.[0],'No predecessor');
+ const docs=new Map((data.documents||[]).map(x=>[String(x.id),x.title||x.name||x.fileName||x.id]));
+ window.GEFormPicker.mount('geActivityDocLinks',[...new Set([...docs.keys(),...(e?.documentIds||[])])],e?.documentIds||[],{display:v=>docs.get(v)||v});
+ geActivityHistory(e);
+ modal.querySelectorAll('[data-activity-panel] input,[data-activity-panel] select,[data-activity-panel] textarea,[data-activity-panel] button').forEach(el=>el.disabled=!edit);
+ geCalElV2535('geCalSaveActivityBtnV2535').hidden=!edit;geCalElV2535('geV251DeleteEventR2').style.display=e&&edit?'':'none';
+ const save=geCalElV2535('geCalSaveActivityBtnV2535');save.onclick=()=>geCalSaveActivityV2535();save.textContent=proposal?'Confirm Change':'Save Activity';
+ geActivityTab(proposal?'Schedule':'General');geActivityScheduleComparison();modal.classList.add('show');
+}
 async function geCalSaveActivityV2535(){
-  const modal=geCalElV2535('geV251EventModal'),button=geCalElV2535('geCalSaveActivityBtnV2535');if(!modal||modal.dataset.saving)return;
-  const val=id=>geCalElV2535(id)?.value??'';
-  const title=val('geV251EventTitle').trim();
-  const date=val('geV251EventDate');
-  if(!title||!date){alert('Title and date are required.');return}
-
-  data.events=data.events||[];
-  const id=val('geV251EventIdR2');
-  const old=id?data.events.find(x=>String(x.id)===String(id)):null;
-
-  const scopes=window.GEFormPicker.values('geCalJourneyEditV2535');
-  const touchpoints=window.GEFormPicker.values('geCalTouchEditV2535');
-  if(scopes.includes(GE_NO_JOURNEY)&&scopes.length>1){alert('Not Related to Journey cannot be combined with other scopes.');return}
-
-  const station=val('geV251EventAirport').trim().toUpperCase();
-  const stationMaster=(data.airports||[]).map(r=>String(r.code||r.stationCode||r.iata||r.airportCode||'').toUpperCase());
-  if(station&&(!/^[A-Z]{3}$/.test(station)||(stationMaster.length&&!stationMaster.includes(station)))){alert('Select a valid single station.');return}
-  const optionalNumber=id=>val(id)===''?null:Number(val(id));
-  const metricIds=['geActivityTarget','geActivityActual','geActivityProgress'];
-  if(metricIds.some(id=>{const el=geCalElV2535(id);return el&&!el.checkValidity()})){alert('Check the output quantities and execution progress.');return}
-  if((val('geActivityTarget')!==''||val('geActivityActual')!=='')&&!val('geActivityUnit').trim()){alert('Enter the output unit.');return}
-  if(val('geCalStartDateV2535')&&val('geCalEndDateV2535')&&val('geCalStartDateV2535')>val('geCalEndDateV2535')){alert('End date must not precede the start date.');return}
-  const activityType=val('geCalActivityTypeV2535')||'standalone';
-  const initiativeId=activityType==='initiative'?val('geCalInitiativeV2535'):'';
-  if(activityType==='initiative'&&!initiativeId){alert('Select a linked initiative.');return}
-  const obj={
-    ...(old||{}),
-    id:old?.id||(modal.dataset.activityDraftId||=(crypto.randomUUID())),
-    title,
-    date,
-    activitySubcategory:val('geActivitySubcategory').trim(),activityProgram:val('geActivityProgram').trim(),
-    outputUnit:val('geActivityUnit').trim(),outputTarget:optionalNumber('geActivityTarget'),outputActual:optionalNumber('geActivityActual'),executionProgress:optionalNumber('geActivityProgress'),
-    time:val('geV251EventTime'),
-    airport:station,
-    pic:val('geV251EventPicR2').trim(),
-    touchpoint:touchpoints.join(', '),
-    touchpoints,
-    category:val('geV251EventCategory').trim()||'Unclassified',
-    priority:val('geV251EventPriorityR2')||'Normal',
-    reminder:Number(val('geV251EventReminderR2')||0),
-    remark:val('geV251EventRemark').trim(),
-    activityType,initiativeId,
-    journeyScopes:scopes,
-    startDate:val('geCalStartDateV2535')||date,
-    endDate:val('geCalEndDateV2535')||date,
-    dueDate:val('geCalDueDateV2535')||date,
-    actualDate:val('geCalActualDateV2535'),
-    plan:optionalNumber('geCalPlanV2535'),
-    real:old&&optionalNumber('geActivityProgress')===(old.executionProgress??old.progress??old.real??null)?old.real??null:optionalNumber('geActivityProgress'),
-    estimatedCost:optionalNumber('geCalEstimatedCostV2535'),
-    budget:optionalNumber('geCalBudgetV2535'),
-    actualCost:optionalNumber('geCalActualCostV2535'),
-    status:val('geCalStatusV2535')||'Not Started',
-    targetText:val('geCalOutputV2535').trim(),
-    achievementText:val('geCalAchievementV2535').trim(),
-    source:'Manual'
-  };
-
-  delete obj.activityCategory;
-  modal.dataset.saving='1';if(button)button.disabled=true;
-  try{
-    await window.GEStore.saveRecord('events',old?'UPDATE':'CREATE',obj.id,obj);
-    modal.classList.remove('show');delete modal.dataset.activityDraftId;
-    geCalBuildFiltersV2533();
-    const view=document.querySelector('#geWorkspaceTabsR10 [data-view].active')?.dataset.view||'calendar';
-    window.geSetCalendarWorkspace?.(view);
-  }catch(error){alert('Activity could not be saved. '+(error.message||'Please retry.'))}
-  finally{delete modal.dataset.saving;if(button)button.disabled=false}
-
+ const modal=geCalElV2535('geV251EventModal'),button=geCalElV2535('geCalSaveActivityBtnV2535');if(!modal||modal.dataset.saving||!geV251Admin())return;
+ const val=id=>geCalElV2535(id)?.value??'',title=val('geV251EventTitle').trim();
+ const id=val('geV251EventIdR2'),old=id?(data.events||[]).find(x=>String(x.id)===String(id)):null,schedule=geActivityScheduleValues();
+ if(id&&!old)return alert('Activity is unavailable. Refresh the page.');
+ const invalid=(tab,message)=>{geActivityTab(tab);alert(message)};
+ if(!title||!val('geV251EventCategory'))return invalid('General','Activity name and category are required.');
+ if(!schedule.startDate||!schedule.endDate||schedule.startDate>schedule.endDate)return invalid('Schedule','Select valid planned start and end dates.');
+ if(schedule.actualStartDate&&schedule.actualDate&&schedule.actualStartDate>schedule.actualDate)return invalid('Schedule','Actual end cannot precede actual start.');
+ const scopes=window.GEFormPicker.values('geCalJourneyEditV2535'),touchpoints=window.GEFormPicker.values('geCalTouchEditV2535');
+ if(scopes.includes(GE_NO_JOURNEY)&&(scopes.length>1||touchpoints.length))return invalid('Scope','Not Related to Journey cannot be combined with journey stages or touch points.');
+ const invalidPoints=touchpoints.filter(name=>{const master=(data.touchpoints||[]).find(x=>typeof x==='object'&&(x.name||x.touchpoint||x.title)===name);const journeys=geCalArrV2533(master?.journeys||master?.journey);return journeys.length&&scopes.length&&!scopes.includes('Cross-Journey / End-to-End')&&!journeys.some(j=>scopes.includes(j))});
+ if(invalidPoints.length)return invalid('Scope','Journey Scope does not match: '+invalidPoints.join(', '));
+ const stationValue=val('geV251EventAirport');if(!stationValue)return invalid('Scope','Select station or Head Office.');const station=stationValue==='__HO__'?'':stationValue,picId=val('geV251EventPicR2'),picUser=(data.users||[]).find(x=>String(x.id)===picId);
+ const optionalNumber=id=>val(id)===''?null:Number(val(id)),progress=optionalNumber('geActivityProgress');
+ if(progress!==null&&(!Number.isFinite(progress)||progress<0||progress>100))return invalid('Schedule','Execution progress must be between 0 and 100.');
+ const metrics=geReadActivityMetrics();
+ if(metrics.some(x=>!x.name||!x.unit||['target','actual'].some(k=>x[k]!=null&&(!Number.isFinite(x[k])||x[k]<0))))return invalid('Output','Enter an output name, unit and valid quantities.');
+ const initiativeId=val('geCalActivityTypeV2535')==='initiative'?val('geCalInitiativeV2535'):'';
+ if(val('geCalActivityTypeV2535')==='initiative'&&!initiativeId)return invalid('General','Select a linked initiative.');
+ const dep=val('geActivityDependency'),deps=dep?(dep===old?.dependencyIds?.[0]?old.dependencyIds:[dep]):[];
+ const changed=geActivityScheduleChanged(old,schedule),reason=val('geActivityReason').trim();
+ if(changed&&!reason)return invalid('Schedule','Enter the reason for the schedule change.');
+ if(changed&&!confirm('Confirm schedule change?\nPrevious: '+(old.startDate||old.date||'—')+' – '+(old.endDate||'—')+'\nProposed: '+schedule.startDate+' – '+schedule.endDate+'\nReason: '+reason))return;
+ const obj={...(old||{}),...schedule,id:old?.id||(modal.dataset.activityDraftId||=(crypto.randomUUID())),title,category:val('geV251EventCategory'),activitySubcategory:val('geActivitySubcategory'),activityProgram:val('geActivityProgram'),airport:station,stationCode:station,stations:station?[station]:[],pic:picUser?(picUser.name||picUser.username||picId):picId,picUserId:picUser?picId:(old?.picUserId===picId?picId:''),journeyScopes:scopes,touchpoints,touchpoint:touchpoints.join(', '),activityType:initiativeId?'initiative':'standalone',initiativeId,priority:val('geV251EventPriorityR2'),reminder:Number(val('geV251EventReminderR2')||0),remark:val('geV251EventRemark'),status:val('geCalStatusV2535'),executionProgress:progress,real:old&&progress===(old.executionProgress??old.progress??old.real??null)?old.real??null:progress,outputMetrics:metrics,outputUnit:metrics[0]?.unit||'',outputTarget:metrics[0]?.target??null,outputActual:metrics[0]?.actual??null,targetText:val('geCalOutputV2535'),achievementText:val('geCalAchievementV2535'),workActivityId:val('geActivityWorkLink'),budgetId:val('geActivityBudgetLink'),documentIds:window.GEFormPicker.values('geActivityDocLinks'),dependencyIds:deps,expectedPlanRevision:Number(modal.dataset.planRevision||0),planChangeReason:reason,source:'Manual'};
+ if(Object.prototype.hasOwnProperty.call(old||{},'activityCategory'))obj.activityCategory=obj.category;else delete obj.activityCategory;
+ modal.dataset.saving='1';button.disabled=true;
+ try{await window.GEStore.saveRecord('events',old?'UPDATE':'CREATE',obj.id,obj);modal.classList.remove('show');delete modal.dataset.activityDraftId;geCalBuildFiltersV2533();const view=document.querySelector('#geWorkspaceTabsR10 [data-view].active')?.dataset.view||'calendar';window.geSetCalendarWorkspace?.(view)}
+ catch(error){alert('Activity could not be saved. '+(error.message||'Please retry.'))}
+ finally{delete modal.dataset.saving;button.disabled=false}
 }
 
 async function geCalDeleteActivityV2535(){
   const id=geCalElV2535('geV251EventIdR2')?.value||'';
-  if(!id)return;
-  if(!confirm('Hapus kegiatan ini?'))return;
+  if(!id||!geV251Admin())return;
+  if(!confirm('Delete this activity? Its history will remain in the audit log.'))return;
   if(!await geDeleteFirestoreRecord('events',id))return;
   geCalElV2535('geV251EventModal')?.classList.remove('show');
   if(typeof geCalBuildFiltersV2533==='function')geCalBuildFiltersV2533();
-  if(typeof geCalRenderV2533==='function')geCalRenderV2533();
+  window.geSetCalendarWorkspace?.(document.querySelector('#geWorkspaceTabsR10 [data-view].active')?.dataset.view||'calendar');
 }
 
-/* Initiative selection auto-populates project context. */
+/* Keep relationship and schedule sections consistent, without replacing user scope selections. */
 document.addEventListener('change',e=>{
-  if(e.target?.id==='geCalActivityTypeV2535'){if(e.target.value==='standalone'){const link=geCalElV2535('geCalInitiativeV2535');if(link)link.value=''}return}
-  if(e.target?.id!=='geCalInitiativeV2535')return;
-  if(!e.target.value){const type=geCalElV2535('geCalActivityTypeV2535');if(type)type.value='standalone';return}
-  const x=(data.initiatives||[]).find(v=>String(v.id)===String(e.target.value));
-  if(!x)return;
-
-  const type=geCalElV2535('geCalActivityTypeV2535');
-  if(type)type.value='initiative';
-
-  const airport=geCalElV2535('geV251EventAirport');
-  if(airport&&!airport.value)airport.value=x.airport||'';
-
-  const pic=geCalElV2535('geV251EventPicR2');
-  if(pic&&!pic.value)pic.value=x.pic||'';
-
-  geCalActivityPickerV2535(x);
+ const id=e.target?.id||'';
+ if(id==='geCalActivityTypeV2535'){const link=geCalElV2535('geCalInitiativeV2535');link.closest('label').hidden=e.target.value!=='initiative';if(e.target.value!=='initiative')link.value=''}
+ if(['geCalStartDateV2535','geCalEndDateV2535','geCalDueDateV2535','geCalActualStart','geCalActualDateV2535','geV251EventTime'].includes(id))geActivityScheduleComparison();
 });
-
 /* Route manual event detail to the same robust editor. */
 const geCalOpenDetailBaseV2535=geCalOpenDetailV2533;
 geCalOpenDetailV2533=function(id){
@@ -10239,7 +10235,7 @@ window.geInitInitiativeCanonical=function(){
 
 let geGanttSortStateR13={key:'title',dir:1};
 let geGanttStateR16={scale:'default',from:'',to:'',filters:{journey:'',touchpoint:'',station:'',pic:'',kind:'',initiative:''},group:'hierarchy'};
-function projectRows(){const out=[];(store().initiatives||[]).forEach(i=>{const t=arr(i.touchpoints||i.tp||i.touchpoint),base={initiativeId:String(i.id),initiative:i.name||'-',picUserId:i.picUserId||'',ownerUserId:i.ownerUserId||i.createdBy||'',unit:i.unit||'',sharedWithUserIds:i.sharedWithUserIds||[],journeys:arr(i.journeyScopes||i.journey),stations:arr(i.stations||i.airport)};out.push({...base,id:String(i.id),kind:'Initiative',category:'Initiative Due Date',title:i.name||'-',touchpoints:t,pic:i.pic||'-',start:i.startDate||'',due:i.dueDate||i.endDate||'',status:i.status||'',progress:Number(i.real||0)});(i.workflow||i.milestones||[]).forEach((m,idx)=>out.push({...base,id:`m-${i.id}-${idx}`,kind:'Milestone',category:'Milestone',title:m.title||m.name||'Milestone',touchpoints:arr(m.touchpoints||m.touchpoint||t),pic:m.pic||i.pic||'-',picUserId:m.picUserId||i.picUserId||'',unit:m.unit||i.unit||'',start:m.startDate||i.startDate||'',due:m.dueDate||m.endDate||'',status:m.status||'',progress:Number(m.real||0)}))});(store().events||store().projectEvents||[]).forEach(e=>out.push({id:String(e.id),kind:'Activity',activityCategory:geActivityCategory(e),activitySubcategory:e.activitySubcategory,activityProgram:e.activityProgram,outputUnit:e.outputUnit,outputTarget:e.outputTarget,outputActual:e.outputActual,targetText:e.targetText,achievementText:e.achievementText,initiativeId:String(e.initiativeId||''),initiative:e.initiative||'-',title:e.title||'-',journeys:arr(e.journeyScopes||e.journey),stations:arr(e.stations||e.station||e.airport),touchpoints:arr(e.touchpoints||e.touchpoint),pic:e.pic||'-',picUserId:e.picUserId||'',ownerUserId:e.ownerUserId||e.createdBy||'',unit:e.unit||'',sharedWithUserIds:e.sharedWithUserIds||[],start:e.startDate||e.date||'',due:e.endDate||e.dueDate||e.date||'',status:e.status||'',progress:e.executionProgress??e.progress??null}));return out}
+function projectRows(){const out=[];(store().initiatives||[]).forEach(i=>{const t=arr(i.touchpoints||i.tp||i.touchpoint),base={initiativeId:String(i.id),initiative:i.name||'-',picUserId:i.picUserId||'',ownerUserId:i.ownerUserId||i.createdBy||'',unit:i.unit||'',sharedWithUserIds:i.sharedWithUserIds||[],journeys:arr(i.journeyScopes||i.journey),stations:arr(i.stations||i.airport)};out.push({...base,id:String(i.id),kind:'Initiative',category:'Initiative Due Date',title:i.name||'-',touchpoints:t,pic:i.pic||'-',start:i.startDate||'',due:i.dueDate||i.endDate||'',status:i.status||'',progress:Number(i.real||0)});(i.workflow||i.milestones||[]).forEach((m,idx)=>out.push({...base,id:`m-${i.id}-${idx}`,kind:'Milestone',category:'Milestone',title:m.title||m.name||'Milestone',touchpoints:arr(m.touchpoints||m.touchpoint||t),pic:m.pic||i.pic||'-',picUserId:m.picUserId||i.picUserId||'',unit:m.unit||i.unit||'',start:m.startDate||i.startDate||'',due:m.dueDate||m.endDate||'',status:m.status||'',progress:Number(m.real||0)}))});(store().events||store().projectEvents||[]).forEach(e=>out.push({id:String(e.id),kind:'Activity',activityCategory:geActivityCategory(e),activitySubcategory:e.activitySubcategory,activityProgram:e.activityProgram,outputUnit:e.outputUnit,outputTarget:e.outputTarget,outputActual:e.outputActual,outputMetrics:e.outputMetrics,scheduleBaseline:e.scheduleBaseline,actualStartDate:e.actualStartDate,actualDate:e.actualDate,submissionDeadline:e.dueDate,targetText:e.targetText,achievementText:e.achievementText,initiativeId:String(e.initiativeId||''),initiative:e.initiative||'-',title:e.title||'-',journeys:arr(e.journeyScopes||e.journey),stations:arr(e.stations||e.station||e.airport),touchpoints:arr(e.touchpoints||e.touchpoint),pic:e.pic||'-',picUserId:e.picUserId||'',ownerUserId:e.ownerUserId||e.createdBy||'',unit:e.unit||'',sharedWithUserIds:e.sharedWithUserIds||[],start:e.startDate||e.date||'',due:e.endDate||'',status:e.status||'',progress:e.executionProgress??e.progress??e.real??null}));return out}
 function geGanttFilterValuesR15(){return {...geGanttStateR16.filters,station:geActivityQuery.station}}
 function filteredRows(){const f=geGanttFilterValuesR15();return projectRows().filter(r=>geActivityMatches(r)&&geOwnershipMatchesV1(r,window.GE_ACTIVITY_OWNER_FILTER||'mine')&&(!f.journey||r.journeys.includes(f.journey))&&(!f.touchpoint||r.touchpoints.some(x=>String(x).toLowerCase().includes(String(f.touchpoint).toLowerCase())))&&(!f.station||r.stations.includes(f.station))&&(!f.pic||String(r.pic||'')===f.pic)&&(!f.kind||String(r.kind||'')===f.kind)&&(!f.initiative||String(r.initiative||'')===f.initiative))}
 function geGanttFiltersR15(){const rows=projectRows(),uniq=a=>[...new Set(a.filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'id')),field=(id,label,vals,key)=>`<select id="${id}" data-gantt-filter="${key}"><option value="">${label}</option>${vals.map(v=>`<option value="${esc(v)}" ${geGanttFilterValuesR15()[key]===String(v)?'selected':''}>${esc(v)}</option>`).join('')}</select>`;return `<div class="ge-gantt-filterbar-r15">${geOwnershipOptionsV1()}${field('geGanttJourneyR15','Semua Journey Scope',journeys,'journey')}${field('geGanttTouchpointR15','Semua Touch Point',uniq((store().touchpoints||[]).map(x=>x.name).filter(Boolean)),'touchpoint')}${field('geGanttStationR15','Semua Station',stations(),'station')}${field('geGanttPicR15','Semua PIC',uniq(rows.map(r=>r.pic).filter(x=>x&&x!=='-')),'pic')}${field('geGanttKindR15','Semua Jenis Event',['Initiative','Milestone','Activity'],'kind')}${field('geGanttInitiativeR15','Semua Initiative',uniq(rows.map(r=>r.initiative).filter(x=>x&&x!=='-')),'initiative')}</div>`}
@@ -10279,23 +10275,55 @@ function gantt(rows,tp){
  const range=geScaleRangeR16(rows),min=range.min,max=range.max;
  if(geGanttStateR16.scale!=='default')rows=rows.filter(r=>{const a=geDate(r.start||r.due),b=geDate(r.due||r.start);return a&&b&&b>=min&&a<=max});
  rows=geGanttGroupedRows(rows);
- const span=Math.max(864e5,max-min),h=geTimelineHeaderR16(min,max);
+ const span=Math.max(864e5,max-min+864e5),h=geTimelineHeaderR16(min,max);
  const heads=h.cells.map(c=>`<div style="flex:${c.days}"><b>${esc(c.label)}</b><small>${esc(c.sub)}</small></div>`).join('');
  const arrow=k=>geGanttSortStateR13.key===k?(geGanttSortStateR13.dir>0?' ↑':' ↓'):'';
  const today=new Date();today.setHours(0,0,0,0);const todayPct=(today-min)/span*100;
- const todayLine=todayPct>=0&&todayPct<=100?`<i class="ge-gantt-today-r16" style="left:${todayPct}%" aria-label="Hari ini"></i>`:'';
+ const todayLine=todayPct>=0&&todayPct<=100?`<i class="ge-gantt-today-r16" style="left:${todayPct}%" aria-label="Today"></i>`:'';
  const body=rows.map(r=>{
-   const rawA=geDate(r.start||r.due),rawB=geDate(r.due||r.start);
+   const rawA=geDate(r.start||(r.kind!=='Activity'?r.due:'')),rawB=geDate(r.due||(r.kind!=='Activity'?r.start:''));
    const intersects=rawA&&rawB&&rawB>=min&&rawA<=max;
    const a=intersects?new Date(Math.max(rawA,min)):null,b=intersects?new Date(Math.min(rawB,max)):null;
    const left=a?Math.max(0,Math.min(100,(a-min)/span*100)):0;
-   const width=a&&b?Math.max(.7,Math.min(100-left,(b-a)/span*100)):.7;
-   const dueInside=rawB&&rawB>=min&&rawB<=max;
-   const deadline=dueInside?Math.max(0,Math.min(100,(rawB-min)/span*100)):null;
+   const width=a&&b?Math.max(.7,Math.min(100-left,(b-a+864e5)/span*100)):.7;
+   const dueDate=geDate(r.kind==='Activity'?r.submissionDeadline:r.due);const dueInside=dueDate&&dueDate>=min&&dueDate<=max;
+   const deadline=dueInside?Math.max(0,Math.min(100,(dueDate-min)/span*100)):null;
+   const movable=r.kind==='Activity'&&geV251Admin()&&rawA&&rawB&&rawA>=min&&rawB<=max&&!/completed|cancelled/i.test(r.status||'');
+   const band=(from,to,kind)=>{const x=geDate(from),y=geDate(to);if(!x||!y||y<min||x>max||y<x)return '';const l=Math.max(0,(x-min)/span*100),w=Math.min(100-l,Math.max(.7,(Math.min(y,max)-Math.max(x,min)+864e5)/span*100));return '<i class="ge-schedule-band '+kind+'" style="left:'+l+'%;width:'+w+'%" title="'+kind+'"></i>'};
+   const bands=geGanttStateR16.showBaseline?band(r.scheduleBaseline?.startDate||r.scheduleBaseline?.date,r.scheduleBaseline?.endDate,'baseline')+band(r.actualStartDate,r.actualDate,'actual'):'';
    const tip=`${esc(r.title||'-')} • PIC: ${esc(r.pic||'-')} • ${esc(r.start||'-')} – ${esc(r.due||'-')} • ${esc(r.status||'-')}`;
-   return `<button class="ge-gantt-label-r13 ${r.kind.toLowerCase()}" data-gantt-id="${esc(r.id)}" onclick="geV2554OpenGanttItem('${esc(r.id)}')"><i class="${r.kind.toLowerCase()}"></i><span>${esc(geGanttStateR16.group==='category'?geActivityCategory(r)+' · '+r.title:geGanttStateR16.group==='program'?(r.activityProgram||'Unassigned')+' · '+r.title:geGanttStateR16.group==='station'?r.stations.join(', ')+' · '+r.title:r.title)}</span></button><button class="ge-gantt-deadline-r13" onclick="geV2554OpenGanttItem('${esc(r.id)}')">${esc(r.due||'—')}</button><div class="ge-gantt-track-r13">${todayLine}${intersects?`<button aria-label="${tip}" data-gantt-tip="${tip}" data-gantt-id="${esc(r.id)}" onclick="geV2554OpenGanttItem('${esc(r.id)}')" class="ge-gantt-bar-r13 ${r.kind.toLowerCase()}" style="left:${left}%;width:${width}%"></button>`:''}${deadline!==null?`<i class="ge-gantt-deadline-marker-r16 ${r.kind.toLowerCase()}" style="left:${deadline}%" aria-label="Deadline ${esc(r.due)}"></i>`:''}</div>`;
- }).join('')||'<div class="ge-gantt-empty-r13">Belum ada data.</div>';
- return `<div class="ge-gantt-r13"><div class="ge-gantt-title-r13"><div><b>Gantt Project Tracking</b><small>${min.toLocaleDateString('id-ID')} – ${max.toLocaleDateString('id-ID')}</small></div><div class="ge-gantt-legend-r13"><span class="initiative">Initiative</span><span class="milestone">Milestone</span><span class="activity">Activity</span></div></div><div class="ge-gantt-grid-r13"><div class="ge-gantt-head-r13 ge-gantt-project-head-r13"><button onclick="geGanttSortR13('title')">Project / Milestone / Activity${arrow('title')}</button><i class="ge-gantt-resize-r13" title="Geser untuk mengubah lebar kolom"></i></div><div class="ge-gantt-head-r13 ge-gantt-deadline-head-r13"><button onclick="geGanttSortR13('due')">Deadline${arrow('due')}</button></div><div class="ge-gantt-periods-r13">${heads}</div>${body}</div><div id="geGanttTooltipR17" class="ge-gantt-tooltip-r17" role="tooltip"></div></div>`;
+   return `<button class="ge-gantt-label-r13 ${r.kind.toLowerCase()}" data-gantt-id="${esc(r.id)}" onclick="geV2554OpenGanttItem('${esc(r.id)}')"><i class="${r.kind.toLowerCase()}"></i><span>${esc(geGanttStateR16.group==='category'?geActivityCategory(r)+' · '+r.title:geGanttStateR16.group==='program'?(r.activityProgram||'Unassigned')+' · '+r.title:geGanttStateR16.group==='station'?r.stations.join(', ')+' · '+r.title:r.title)}</span></button><button class="ge-gantt-deadline-r13" onclick="geV2554OpenGanttItem('${esc(r.id)}')">${esc((r.kind==='Activity'?r.submissionDeadline:r.due)||'—')}</button><div class="ge-gantt-track-r13">${todayLine}${bands}${intersects?`<button aria-label="${tip}" data-gantt-tip="${tip}" data-gantt-id="${esc(r.id)}" onclick="geV2554OpenGanttItem('${esc(r.id)}')" class="ge-gantt-bar-r13 ${r.kind.toLowerCase()}${movable?' ge-plan-movable':''}" ${movable?`data-plan-move="1" data-start="${esc(r.start)}" data-end="${esc(r.due)}" data-days="${span/864e5}"`:''} style="left:${left}%;width:${width}%"></button>`:''}${deadline!==null?`<i class="ge-gantt-deadline-marker-r16 ${r.kind.toLowerCase()}" style="left:${deadline}%" aria-label="Deadline ${esc(r.kind==='Activity'?r.submissionDeadline:r.due)}"></i>`:''}</div>`;
+ }).join('')||'<div class="ge-gantt-empty-r13">No scheduled records.</div>';
+ return `<div class="ge-gantt-r13"><div class="ge-gantt-title-r13"><div><b>Gantt Project Tracking</b><small>${min.toLocaleDateString('id-ID')} – ${max.toLocaleDateString('id-ID')}</small></div><div class="ge-gantt-legend-r13"><span class="initiative">Initiative</span><span class="milestone">Milestone</span><span class="activity">Activity</span>${geGanttStateR16.showBaseline?'<span class="baseline">Baseline</span><span class="actual">Actual</span>':''}</div></div><div class="ge-gantt-grid-r13"><div class="ge-gantt-head-r13 ge-gantt-project-head-r13"><button onclick="geGanttSortR13('title')">Project / Milestone / Activity${arrow('title')}</button><i class="ge-gantt-resize-r13" title="Drag to resize column"></i></div><div class="ge-gantt-head-r13 ge-gantt-deadline-head-r13"><button onclick="geGanttSortR13('due')">Deadline${arrow('due')}</button></div><div class="ge-gantt-periods-r13">${heads}</div>${body}</div><div id="geGanttTooltipR17" class="ge-gantt-tooltip-r17" role="tooltip"></div></div>`;
+}
+
+// Use the existing Gantt bar and Activity Editor; drag only changes a draft.
+function geMoveActivityDates(start,end,days,mode){
+ const shift=(v,n)=>{const d=new Date(v+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+ const result={startDate:shift(start,mode==='end'?0:days),endDate:shift(end,mode==='start'?0:days)};
+ return result.startDate>result.endDate?null:result;
+}
+function geBindGanttPlanDrag(){
+ document.querySelectorAll('[data-plan-move]').forEach(bar=>{
+  let active=null,blocked=false;
+  bar.onpointerdown=e=>{
+   if(e.button!==0)return;
+   const rect=bar.getBoundingClientRect(),track=bar.parentElement.getBoundingClientRect(),offset=e.clientX-rect.left,edge=Math.min(8,rect.width/3);
+   active={pointer:e.pointerId,x:e.clientX,mode:offset<edge?'start':offset>rect.width-edge?'end':'move',dayWidth:track.width/Number(bar.dataset.days),delta:0,left:bar.style.left,width:bar.style.width,rect,track};
+   bar.setPointerCapture?.(e.pointerId);e.preventDefault();
+  };
+  bar.addEventListener('pointermove',e=>{
+   if(!active||e.pointerId!==active.pointer)return;
+   const delta=Math.round((e.clientX-active.x)/active.dayWidth);if(!delta&&!active.delta)return;
+   const draft=geMoveActivityDates(bar.dataset.start,bar.dataset.end,delta,active.mode);if(!draft)return;active.delta=delta;
+   const change=delta*active.dayWidth/active.track.width*100,l=parseFloat(active.left),w=parseFloat(active.width);
+   bar.style.left=(l+(active.mode==='end'?0:change))+'%';bar.style.width=(w+(active.mode==='start'?-change:active.mode==='end'?change:0))+'%';
+   bar.classList.add('ge-plan-draft');
+  });
+  const finish=(e,cancel)=>{if(!active||e.pointerId!==active.pointer)return;const d=active;active=null;bar.style.left=d.left;bar.style.width=d.width;bar.classList.remove('ge-plan-draft');if(d.delta){blocked=true;setTimeout(()=>blocked=false,300)}if(cancel||!d.delta)return;const draft=geMoveActivityDates(bar.dataset.start,bar.dataset.end,d.delta,d.mode);if(draft)window.geCalOpenActivityV2535?.(bar.dataset.ganttId,draft)};
+  bar.addEventListener('pointerup',e=>finish(e,false));bar.addEventListener('pointercancel',e=>finish(e,true));
+  bar.onclick=e=>{if(blocked){e.preventDefault();return}window.geV2554OpenGanttItem(bar.dataset.ganttId)};
+ });
 }
 function geBindGanttTooltipR17(){
  const root=document.querySelector('.ge-gantt-r13'),tip=document.getElementById('geGanttTooltipR17');if(!root||!tip)return;
@@ -10308,7 +10336,7 @@ function geBindGanttTooltipR17(){
 function geMoveGanttTooltipR17(e,tip){const pad=14,w=tip.offsetWidth||260,h=tip.offsetHeight||50;tip.style.left=Math.min(innerWidth-w-pad,e.clientX+14)+'px';tip.style.top=Math.max(pad,Math.min(innerHeight-h-pad,e.clientY+14))+'px'}
 function geBindGanttResizeR13(){const grid=document.querySelector('.ge-gantt-grid-r13'),grip=document.querySelector('.ge-gantt-resize-r13');if(!grid||!grip||grip.dataset.bound)return;grip.dataset.bound='1';grip.onpointerdown=e=>{e.preventDefault();const x=e.clientX,w=parseFloat(getComputedStyle(grid).getPropertyValue('--ge-gantt-project-width'))||340;const move=ev=>grid.style.setProperty('--ge-gantt-project-width',Math.max(220,Math.min(620,w+ev.clientX-x))+'px');const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up)};addEventListener('pointermove',move);addEventListener('pointerup',up)}}
 function geOutputRate(r){return !/cancelled|canceled/i.test(r.status||'')&&r.outputUnit&&r.outputTarget!=null&&r.outputActual!=null&&Number(r.outputTarget)>0?Math.round(Number(r.outputActual)/Number(r.outputTarget)*1000)/10:null}
-function geActivityReport(rows,output){const heads=output?['Station','Category','Subcategory','Activity','Unit','Target','Actual','Achievement','Status']:['Type','Station','Category','Subcategory','Program','Item','Start','End','Status','Progress'];const display=v=>geCalEscV2533(v??'—');return '<div class="ge-detail-table-r10"><table data-table-manual="true"><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.filter(r=>!output||r.kind==='Activity').map(r=>{const rate=geOutputRate(r),p=r.progress==null?'—':r.progress+'%';const cells=output?[r.stations.join(', '),geActivityCategory(r),r.activitySubcategory,r.title,r.outputUnit,r.outputTarget,r.outputActual,rate==null?'—':rate+'%',r.status]:[r.kind,r.stations.join(', '),geActivityCategory(r),r.activitySubcategory,r.activityProgram,r.title,r.start,r.due,r.status,p];return '<tr>'+cells.map((v,i)=>'<td>'+(i===(output?3:5)?'<button type="button" class="ge-btn compact" data-activity-record="'+display(r.id)+'">'+display(v)+'</button>':display(v))+'</td>').join('')+'</tr>'}).join('')+'</tbody></table></div>'}
+function geActivityReport(rows,output){const heads=output?['Station','Category','Subcategory','Activity','Unit','Target','Actual','Achievement','Status']:['Type','Station','Category','Subcategory','Program','Item','Start','End','Status','Progress'];const display=v=>geCalEscV2533(v??'—');return '<div class="ge-detail-table-r10"><table data-table-manual="true"><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.filter(r=>!output||r.kind==='Activity').flatMap(r=>output&&Array.isArray(r.outputMetrics)&&r.outputMetrics.length?r.outputMetrics.map(m=>({...r,title:r.title+' · '+m.name,outputUnit:m.unit,outputTarget:m.target,outputActual:m.actual})): [r]).map(r=>{const rate=geOutputRate(r),p=r.progress==null?'—':r.progress+'%';const cells=output?[r.stations.join(', '),geActivityCategory(r),r.activitySubcategory,r.title,r.outputUnit,r.outputTarget,r.outputActual,rate==null?'—':rate+'%',r.status]:[r.kind,r.stations.join(', '),geActivityCategory(r),r.activitySubcategory,r.activityProgram,r.title,r.start,r.due,r.status,p];return '<tr>'+cells.map((v,i)=>'<td>'+(i===(output?3:5)?'<button type="button" class="ge-btn compact" data-activity-record="'+display(r.id)+'">'+display(v)+'</button>':display(v))+'</td>').join('')+'</tr>'}).join('')+'</tbody></table></div>'}
 function geExportActivityImage(view){
  const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
  const ganttView=view==='gantt',base=window.geV251CalDate instanceof Date?window.geV251CalDate:new Date(),mode=window.GE_CAL_VIEW_R2||'month';
@@ -10328,12 +10356,12 @@ function geExportActivityImage(view){
    for(let w=0;w<weeks;w++){for(let j=0;j<7;j++){const {d,items}=days[w*7+j],x=j*col;c.strokeStyle='#cdd9e4';c.strokeRect(x,offset,col,heights[w]);c.fillStyle='#123e60';c.font='bold 15px sans-serif';c.fillText(String(d.getDate()),x+10,offset+22);items.forEach((e,i)=>{const y=offset+32+i*25;c.fillStyle='#e6f1f5';c.fillRect(x+5,y,col-10,23);c.fillStyle='#123e60';c.font='13px sans-serif';c.fillText(geActivityCategory(e)+' · '+e.title,x+10,y+16,col-20)})}offset+=heights[w]}
    canvas.toBlob(blob=>{if(!blob){alert('Image creation failed.');return}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='G-Exp-Calendar-'+iso(base)+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)},'image/png');return;
  }
- const pages=Math.max(1,Math.ceil(rows.length/38));const span=Math.max(86400000,max-min);
+ const pages=Math.max(1,Math.ceil(rows.length/38));const span=Math.max(86400000,max-min+86400000);
  for(let page=0;page<pages;page++){
  const chunk=rows.slice(page*38,(page+1)*38),canvas=document.createElement('canvas');canvas.width=1600;canvas.height=150+Math.max(1,chunk.length)*38;
  const c=canvas.getContext('2d');if(!c){alert('Image export is unavailable.');return}c.fillStyle='#fff';c.fillRect(0,0,canvas.width,canvas.height);c.fillStyle='#123e60';c.fillRect(0,0,1600,86);c.fillStyle='#fff';c.font='bold 24px sans-serif';c.fillText(ganttView?'G-Exp | Gantt':'G-Exp | Calendar Schedule',24,34);c.font='16px sans-serif';c.fillText((!ganttView&&mode==='agenda'?'All filtered dates':iso(min)+' – '+iso(max))+'  |  '+rows.length+' records  |  Page '+(page+1)+' / '+pages,24,62);
  c.fillStyle='#123e60';c.font='bold 15px sans-serif';c.fillText(ganttView?'Activity / Status':'Date / Activity',24,115);c.fillText(ganttView?'Execution timeline':'Category / Station / Status',780,115);
- chunk.forEach((r,i)=>{const y=135+i*38;c.fillStyle=i%2?'#f1f5f9':'#fff';c.fillRect(0,y-10,1600,38);c.font='15px sans-serif';c.fillStyle='#203f59';c.fillText((ganttView?(geGanttStateR16.group==='category'?geActivityCategory(r)+' · ':geGanttStateR16.group==='program'?(r.activityProgram||'Unassigned')+' · ':geGanttStateR16.group==='station'?r.stations.join(', ')+' · ':''):r.date+'  ')+r.title,24,y+12,ganttView?560:735);if(ganttView){c.fillText(r.status||'—',600,y+12,150);const a=geDate(r.start||r.due),b=geDate(r.due||r.start);if(a&&b&&b>=min&&a<=max){const left=Math.max(0,(a-min)/span),right=Math.min(1,(b-min)/span);c.fillStyle='#177c9b';c.fillRect(780+left*780,y,Math.max(4,(right-left)*780),16)}else{c.fillText('No date in range',780,y+12)}}else c.fillText([geActivityCategory(r),r.airport,r.status].filter(Boolean).join(' · '),780,y+12,780)});
+ chunk.forEach((r,i)=>{const y=135+i*38;c.fillStyle=i%2?'#f1f5f9':'#fff';c.fillRect(0,y-10,1600,38);c.font='15px sans-serif';c.fillStyle='#203f59';c.fillText((ganttView?(geGanttStateR16.group==='category'?geActivityCategory(r)+' · ':geGanttStateR16.group==='program'?(r.activityProgram||'Unassigned')+' · ':geGanttStateR16.group==='station'?r.stations.join(', ')+' · ':''):r.date+'  ')+r.title,24,y+12,ganttView?560:735);if(ganttView){c.fillText(r.status||'—',600,y+12,150);const a=geDate(r.start||(r.kind!=='Activity'?r.due:'')),b=geDate(r.due||(r.kind!=='Activity'?r.start:''));const line=(x,z,color,dy,height)=>{if(!x||!z||z<min||x>max||z<x)return;const left=Math.max(0,(x-min)/span),right=Math.min(1,(z-min+86400000)/span);c.fillStyle=color;c.fillRect(780+left*780,y+dy,Math.max(4,(right-left)*780),height)};if(a&&b&&b>=min&&a<=max)line(a,b,'#177c9b',3,13);else c.fillText('No date in range',780,y+12);if(geGanttStateR16.showBaseline){line(geDate(r.scheduleBaseline?.startDate||r.scheduleBaseline?.date),geDate(r.scheduleBaseline?.endDate),'#8798a8',-3,3);line(geDate(r.actualStartDate),geDate(r.actualDate),'#198754',19,3)}}else c.fillText([geActivityCategory(r),r.airport,r.status].filter(Boolean).join(' · '),780,y+12,780)});
  if(!chunk.length){c.fillStyle='#203f59';c.fillText('No matching records',24,150)}
  canvas.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='G-Exp-'+(ganttView?'Gantt':'Calendar')+'-'+iso(base)+(pages>1?'-'+(page+1):'')+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)},'image/png')
  }
@@ -10345,9 +10373,9 @@ window.geSetCalendarWorkspace=function(view){
  const download=tabs.querySelector('[data-activity-image]');if(download)download.hidden=!['calendar','gantt'].includes(view);
  if(view==='calendar'){const station=document.getElementById('geCalStationV252');if(station)station.value=geActivityQuery.station;window.geCalRenderV2533?.();return}
  const tp=new URLSearchParams(location.search).get('touchpoint')||'';if(tp&&!geGanttStateR16.filters.touchpoint)geGanttStateR16.filters.touchpoint=tp;const rows=filteredRows();
- alt.innerHTML=(view==='project'?'<div class="ge-activity-query"><button class="ge-btn primary" data-new-activity>Add Activity</button></div>':'')+(view==='gantt'?geScaleControlsR16()+'<div class="ge-activity-query"><label>Group by <select id="geActivityGanttGroup">'+[['hierarchy','Initiative hierarchy'],['category','Activity Category'],['program','Program'],['station','Station']].map(([v,l])=>'<option value="'+v+'" '+(v===geGanttStateR16.group?'selected':'')+'>'+l+'</option>').join('')+'</select></label></div>':'')+geGanttFiltersR15()+(view==='gantt'?gantt(rows,tp):geActivityReport(rows,view==='output'));
+ alt.innerHTML=(view==='project'?'<div class="ge-activity-query"><button class="ge-btn primary" data-new-activity>Add Activity</button></div>':'')+(view==='gantt'?geScaleControlsR16()+'<div class="ge-activity-query"><label>Group by <select id="geActivityGanttGroup">'+[['hierarchy','Initiative hierarchy'],['category','Activity Category'],['program','Program'],['station','Station']].map(([v,l])=>'<option value="'+v+'" '+(v===geGanttStateR16.group?'selected':'')+'>'+l+'</option>').join('')+'</select></label><label class="ge-baseline-toggle"><input type="checkbox" id="geShowBaseline" '+(geGanttStateR16.showBaseline?'checked':'')+'> Show Baseline & Actual</label></div>':'')+geGanttFiltersR15()+(view==='gantt'?gantt(rows,tp):geActivityReport(rows,view==='output'));
  geActivityFilters(alt,projectRows(),()=>window.geSetCalendarWorkspace(view));geBindGanttFiltersR15();const group=document.getElementById('geActivityGanttGroup');const add=alt.querySelector('[data-new-activity]');if(add)add.onclick=()=>window.geCalOpenActivityV2535?.();alt.querySelectorAll('[data-activity-record]').forEach(b=>b.onclick=()=>window.geV2554OpenGanttItem(b.dataset.activityRecord));if(group)group.onchange=()=>{geGanttStateR16.group=group.value;window.geSetCalendarWorkspace(view)};
- if(view==='gantt')requestAnimationFrame(()=>{geBindGanttResizeR13();geBindGanttTooltipR17()})
+ if(view==='gantt'){const show=document.getElementById('geShowBaseline');if(show)show.onchange=()=>{geGanttStateR16.showBaseline=show.checked;window.geSetCalendarWorkspace(view)};requestAnimationFrame(()=>{geBindGanttResizeR13();geBindGanttTooltipR17();geBindGanttPlanDrag()})}
 };
 
 window.geInitCalendarWorkspaceCanonical=function(){const tabs=document.getElementById('geWorkspaceTabsR10');tabs?.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>window.geSetCalendarWorkspace(b.dataset.view));const exportButton=tabs?.querySelector('[data-activity-image]');if(exportButton)exportButton.onclick=()=>geExportActivityImage(tabs.querySelector('[data-view].active')?.dataset.view);const q=new URLSearchParams(location.search),view=['calendar','project','gantt','output'].includes(q.get('view'))?q.get('view'):'calendar';window.geSetCalendarWorkspace(view)};

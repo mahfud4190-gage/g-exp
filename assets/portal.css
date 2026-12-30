@@ -5997,3 +5997,26 @@ html body #cleanPageOutlet :is(.gx-dialog,#gxFinance) .ge-btn[hidden]{display:no
 @media(max-width:600px){.glp-workspace{padding:16px}.glp-workspace .ge-form-grid.glp-controls{grid-template-columns:minmax(0,1fr)}}
 
 .glp-bulk-selection{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0;font-family:inherit}.glp-bulk-selection span{font-size:12px;color:var(--muted,#657385)}
+
+/* Activity editor: one canonical modal, existing form and button components. */
+#geV251EventModal .ge-activity-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 20px;border-bottom:1px solid #dce7ea;padding-bottom:10px}
+#geV251EventModal .ge-activity-tabs button{font:inherit;font-size:13px;padding:9px 13px;border:1px solid transparent;border-radius:6px;background:transparent;color:#274b5b;cursor:pointer}
+#geV251EventModal .ge-activity-tabs button.active{border-color:#c8d7e4;background:#eaf1f7;color:#092e5a;font-weight:600}
+#geV251EventModal .ge-activity-section[hidden],#geV251EventModal label[hidden],#geV251EventModal button[hidden]{display:none}
+#geV251EventModal .ge-activity-section .formgrid{gap:16px}
+#geV251EventModal .ge-activity-divider{border-top:1px solid #dce7ea;padding-top:16px;font-weight:600}
+#geV251EventModal .ge-activity-output-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+#geV251EventModal .ge-activity-metric{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:12px;align-items:end;padding:12px 0;border-bottom:1px solid #dce7ea}
+#geV251EventModal .ge-activity-financial{display:flex;flex-wrap:wrap;gap:20px;padding:12px;background:#f3f7fa;border-radius:6px}
+#geV251EventModal .ge-activity-financial b{display:block}
+#geV251EventModal #geActivityScheduleComparison:not(:empty){padding:12px;border:1px solid #dce7ea;border-radius:6px;background:#f3f7fa}
+.ge-baseline-toggle{display:flex;align-items:center;gap:8px}
+.ge-gantt-bar-r13.ge-plan-movable{cursor:grab;touch-action:none}
+.ge-gantt-bar-r13.ge-plan-movable::before,.ge-gantt-bar-r13.ge-plan-movable::after{content:"";position:absolute;top:3px;bottom:3px;width:3px;border-left:1px solid #fff;border-right:1px solid #fff;opacity:.8}
+.ge-gantt-bar-r13.ge-plan-movable::before{left:4px}.ge-gantt-bar-r13.ge-plan-movable::after{right:4px}
+.ge-gantt-bar-r13.ge-plan-draft{opacity:.65;cursor:grabbing}
+.ge-schedule-band{position:absolute;pointer-events:none;height:3px;z-index:3;border-radius:2px}
+.ge-schedule-band.baseline{top:3px;background:#8798a8}.ge-schedule-band.actual{bottom:3px;background:#198754}
+@media(max-width:700px){#geV251EventModal .ge-activity-metric{grid-template-columns:1fr 1fr}#geV251EventModal .ge-activity-metric button{justify-self:start}}
+
+.ge-gantt-legend-r13 .baseline{color:#64748b}.ge-gantt-legend-r13 .actual{color:#198754}

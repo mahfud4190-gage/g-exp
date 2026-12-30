@@ -38,21 +38,7 @@ journey.trigger.onclick();choose(journey,'Not related');assert(journey.options()
 journey.trigger.onclick();assert.equal(journey.options().filter(o=>o.checked).map(o=>o.value).join('|'),'Pre-Flight|Post-Flight');journey.all.checked=true;journey.all.onchange();assert(!journey.options().find(o=>o.value==='Not related').checked);journey.ok.onclick();assert.equal(picker.values('journey').length,2);
 picker.mount('touch',['Lounge','Check-in Counter','Boarding Gate'],[]);touch.trigger.onclick();choose(touch,'Lounge');choose(touch,'Boarding Gate');touch.ok.onclick();assert.equal(picker.values('touch').join('|'),'Lounge|Boarding Gate');
 touch.trigger.onclick();touch.search.value='lounge';touch.search.oninput();assert(touch.labels().find(l=>l.dataset.label==='boarding gate').hidden);touch.clear.onclick();touch.ok.onclick();assert.equal(picker.values('touch').length,0);
-// Existing source fields must remain, output and execution progress are separate, compatibility real is not a second input.
-assert(runtime.includes("executionProgress:optionalNumber('geActivityProgress')"));
-assert(runtime.includes("outputActual:optionalNumber('geActivityActual')"));
+// Rev07 supersedes the old flat form payload test; new contract exercises the
+// same canonical save path plus plan history and multi-output in rev07.
 assert(runtime.includes("await window.GEStore.saveRecord('events',old?'UPDATE':'CREATE',obj.id,obj)"));
-// Execute the actual canonical save function against a mock store; no Firebase writes.
-(async()=>{
- const fieldIds=[...modal.matchAll(/id="([^"]+)"/g)].map(m=>m[1]);const fields=Object.fromEntries(fieldIds.map(id=>[id,Object.assign(node(),{checkValidity:()=>true})]));
- fields.geV251EventModal=node();fields.geV251EventModal.classList.add();
- const values={geV251EventTitle:'Training pilot',geV251EventDate:'2027-01-03',geV251EventAirport:'DPS',geV251EventCategory:'Training',geCalActivityTypeV2535:'standalone',geActivityProgress:'75',geActivityUnit:'Participants',geActivityTarget:'100',geActivityActual:'80'};
- for(const [id,v] of Object.entries(values))fields[id].value=v;
- const saved=[],alerts=[],data={events:[],airports:[{code:'DPS'}]},selection={geCalJourneyEditV2535:['Pre-Flight','Post-Flight'],geCalTouchEditV2535:['Lounge','Boarding Gate']};
- const context={data,crypto:{randomUUID:()=> 'activity-test'},alert:x=>alerts.push(x),document:{getElementById:id=>fields[id],querySelector:()=>null},window:{GEFormPicker:{values:id=>selection[id]},GEStore:{saveRecord:async(...arg)=>saved.push(arg)},geSetCalendarWorkspace(){}},geCalBuildFiltersV2533(){}};
- vm.createContext(context);vm.runInContext("const GE_NO_JOURNEY='Tidak Terkait Journey';function geCalElV2535(id){return document.getElementById(id)}"+runtime.slice(runtime.indexOf('async function geCalSaveActivityV2535()'),runtime.indexOf('async function geCalDeleteActivityV2535()'))+';this.save=geCalSaveActivityV2535;',context);
- await context.save();assert.equal(saved.length,1);assert.equal(saved[0][0],'events');assert.equal(saved[0][1],'CREATE');const row=saved[0][3];assert.equal(row.category,'Training');assert.equal(row.journeyScopes.join('|'),'Pre-Flight|Post-Flight');assert.equal(row.touchpoints.join('|'),'Lounge|Boarding Gate');assert.equal(row.executionProgress,75);assert.equal(row.outputActual,80);
- data.events.push({...row,id:'activity-test'});fields.geV251EventIdR2.value='activity-test';fields.geActivityProgress.value='90';await context.save();assert.equal(saved[1][1],'UPDATE');assert.equal(saved[1][3].real,90);assert.equal(saved[1][3].executionProgress,90);
- selection.geCalJourneyEditV2535=['Tidak Terkait Journey','Pre-Flight'];await context.save();assert.equal(saved.length,2);assert(alerts.length);
- console.log('REV06_ACTIVITY_EDITOR_CONTRACT_PASS single registry owner, standard select, shared multi-picker, apply/cancel, search, exclusive scope, actual create/update payload');
-})().catch(e=>{console.error(e);process.exitCode=1});
+console.log('REV06_ACTIVITY_EDITOR_CONTRACT_PASS single owner, standard category select and shared picker selection/cancel/search');

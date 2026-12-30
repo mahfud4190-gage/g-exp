@@ -2,6 +2,7 @@
 const { bad, ok, bearer, firebase } = require('./_firebase');
 const { FieldValue } = require('firebase-admin/firestore');
 const {canChangeReadState,isInboxRecipient} = require('./inbox-policy');
+const {prepareActivityPlan,validateActivityDependencies}=require('./activity-plan-history');
 
 const COLLECTIONS = new Set([
   'airports','initiatives','news','touchpoints','documents','projectEvents','loungePurchases','loungeVisitors','flightSchedule',
@@ -207,9 +208,10 @@ async function writeOne(db,actor,collection,action,id,raw,{initiativeImport=fals
     const snap=await transaction.get(ref); if(!snap.exists) return {id:ref.id,deleted:false};
     const prev=snap.data()||{}; if(collection==='inbox'&&!isInboxRecipient(actor.id,prev))throw Object.assign(new Error('Only the recipient may delete this message.'),{statusCode:403,code:'INBOX_RECIPIENT_ONLY'}); if(collection==='touchpoints' && /(?:^|[^a-z])(nps|csi)(?:[^a-z]|$)/i.test([prev.sourceType,prev.source,prev.sourceLabel,prev.origin,prev.originSource].filter(Boolean).join(' '))) throw Object.assign(new Error('Corporate NPS/CSI touch points cannot be deleted.'),{statusCode:403,code:'TOUCHPOINT_SOURCE_PROTECTED'}); if(isExternalActor(actor)&&!ownsRecord(actor,prev)) throw Object.assign(new Error('External users can only delete their own records.'),{statusCode:403,code:'OWNERSHIP_FORBIDDEN'}); if(!isExternalActor(actor)&&collection!=='inbox'&&!inScope(actor,prev)) throw Object.assign(new Error('Record outside account scope.'),{statusCode:403,code:'SCOPE_FORBIDDEN'});
     if(collection==='initiatives' && !isExternalActor(actor) && actor.role!=='Super Admin' && !isOperationalAdmin(actor)) throw Object.assign(new Error('Admin access required to delete initiatives.'),{statusCode:403,code:'HIERARCHY_FORBIDDEN'});
+    if(collection==='projectEvents'){const dependents=await transaction.get(dataQuery(db,'projectEvents').where('dependencyIds','array-contains',ref.id));if(!dependents.empty)throw Object.assign(new Error('Remove dependent activity links before deleting.'),{statusCode:409,code:'PLAN_DEPENDENCY_CONFLICT'});}
     transaction.delete(ref);
     transaction.set(db.collection('portalMetadata').doc('cacheState'),{version:FieldValue.increment(1),updatedAt:FieldValue.serverTimestamp(),lastCollection:collection},{merge:true});
-    transaction.set(dataQuery(db,'auditLogs').doc(),{actorId:actor.id,actorRole:actor.role,name:actor.name||actor.username||actor.email||actor.id,username:actor.username||actor.email||'',module:collection,object:ref.id,detail:`${collection} ${action.toLowerCase()}`,targetType:`EDITION1_${collection.toUpperCase()}`,targetId:ref.id,action:'Delete',timestamp:FieldValue.serverTimestamp(),result:'SUCCESS'});
+    transaction.set(dataQuery(db,'auditLogs').doc(),{actorId:actor.id,actorRole:actor.role,name:actor.name||actor.username||actor.email||actor.id,username:actor.username||actor.email||'',module:collection,object:ref.id,detail:`${collection} ${action.toLowerCase()}`,...(collection==='projectEvents'?{deletedActivity:{title:prev.title||'',planHistory:prev.planHistory||[],scheduleBaseline:prev.scheduleBaseline||null}}:{}),targetType:`EDITION1_${collection.toUpperCase()}`,targetId:ref.id,action:'Delete',timestamp:FieldValue.serverTimestamp(),result:'SUCCESS'});
     return {id:ref.id,deleted:true};
   });
   const data=cleanData(raw); const existing=await ref.get(); const prev=existing.exists?existing.data()||{}:{};
@@ -356,6 +358,36 @@ async function writeOne(db,actor,collection,action,id,raw,{initiativeImport=fals
   const now=FieldValue.serverTimestamp();
   const next={...data,updatedAt:now,updatedBy:actor.id}; if(!existing.exists){next.createdAt=now;next.createdBy=actor.id;if(collection==='initiatives'){next.createdByRole=actor.role;next.createdByAccessLevel=actor.accessLevel||''}}else if(collection==='initiatives'){next.createdByRole=prev.createdByRole||'';next.createdByAccessLevel=prev.createdByAccessLevel||''}
   if(action==='CREATE' && existing.exists) throw Object.assign(new Error('Record already exists.'),{statusCode:409,code:'ALREADY_EXISTS'});
+  if(collection==='projectEvents'){
+    // Existing scope and ownership checks above; compare the exact document version
+    // in the atomic write so neither history nor another user's edit can be lost.
+    if(action==='UPDATE'&&!existing.exists)throw Object.assign(new Error('Activity no longer exists.'),{statusCode:409,code:'RECORD_CHANGED'});
+    const prepared=prepareActivityPlan(prev,data,actor,action);
+    const record={...prepared.patch,updatedAt:now,updatedBy:actor.id};
+    if(!existing.exists){record.createdAt=now;record.createdBy=actor.id}
+    await db.runTransaction(async tx=>{
+      const current=await tx.get(ref);
+      if(current.exists!==existing.exists||(current.exists&&!current.updateTime.isEqual(existing.updateTime)))throw Object.assign(new Error('Activity changed. Refresh and retry.'),{statusCode:409,code:'PLAN_CONFLICT'});
+      const candidate={...prev,...record};
+      if(!isExternalActor(actor)&&stationsOf(candidate).length>1)throw Object.assign(new Error('One station per activity record.'),{statusCode:400,code:'ACTIVITY_STATION_INVALID'});
+      if(!isExternalActor(actor)&&allowedStations(actor)&&!stationsOf(candidate).length&&(!existing.exists||stationsOf(prev).length))throw Object.assign(new Error('Select an assigned station.'),{statusCode:403,code:'SCOPE_FORBIDDEN'});
+      const plans=await tx.get(dataQuery(db,'projectEvents'));
+      const rows=plans.docs.map(d=>({id:d.id,...d.data()}));
+      if((candidate.dependencyIds||[]).some(id=>{const r=rows.find(x=>String(x.id)===String(id));return !r||!inScope(actor,r)||(isExternalActor(actor)&&!ownsRecord(actor,r))}))throw Object.assign(new Error('Dependency is outside account scope.'),{statusCode:403,code:'SCOPE_FORBIDDEN'});
+      validateActivityDependencies(ref.id,candidate,rows);
+      for(const [group,ids] of [['financialBudgets',[candidate.budgetId]],['workActivities',[candidate.workActivityId]],['documents',candidate.documentIds||[]]]){
+        for(const link of ids.filter(Boolean)){
+          if(!canRead(actor,group))throw Object.assign(new Error('Linked record is not accessible.'),{statusCode:403,code:'LINK_FORBIDDEN'});
+          const linked=await tx.get(dataRef(db,group,cleanId(link)));
+          if(!linked.exists||!inScope(actor,linked.data())||(FINANCIAL_COLLECTIONS.has(group)&&allowedStations(actor)&&!stationsOf(linked.data()).length&&String(linked.data().createdBy||linked.data().ownerUserId||'')!==String(actor.id)&&(!ownerKey(actor.budgetOwnerCode||actor.companyOwnerCode||actor.organizationalOwnerCode||'')||ownerKey(actor.budgetOwnerCode||actor.companyOwnerCode||actor.organizationalOwnerCode||'')!==ownerKey(linked.data().ownerCode))))throw Object.assign(new Error('Linked record is not accessible.'),{statusCode:403,code:'LINK_FORBIDDEN'});
+        }
+      }
+      if(action==='CREATE')tx.create(ref,record);else tx.update(ref,record);
+      tx.set(db.collection('portalMetadata').doc('cacheState'),{version:FieldValue.increment(1),updatedAt:now,lastCollection:collection},{merge:true});
+      tx.create(dataQuery(db,'auditLogs').doc(),{actorId:actor.id,actorRole:actor.role,name:actor.name||actor.username||actor.email||actor.id,username:actor.username||actor.email||'',module:collection,object:ref.id,targetType:'EDITION1_PROJECTEVENTS',targetId:ref.id,action:prepared.entry.action,timestamp:now,result:'SUCCESS',detail:'Activity plan revision '+prepared.entry.revision,planChange:prepared.entry});
+    });
+    return {id:ref.id,...sanitize((await ref.get()).data())};
+  }
   if(initiativeImport){
     if(action==='UPDATE'&&!existing.exists)throw Object.assign(new Error('Record no longer exists.'),{statusCode:409,code:'RECORD_CHANGED'});
     const batch=db.batch();
