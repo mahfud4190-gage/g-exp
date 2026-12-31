@@ -70,18 +70,9 @@ if(typeof window.geCalAllEventsV2533!=='function')return;
 const baseBuild=window.geCalBuildFiltersV2533;
 let stationFromLinkApplied=false;
 window.geCalBuildFiltersV2533=function(){
- const priorType=document.getElementById('geCalSourceV252')?.value||'';
  baseBuild();
- const control=document.getElementById('geCalSourceV252');if(control){
-  const saved=priorType;
-  [['fra','FRA Utilization Expiry'],['agreement','PKS / Agreement Expiry'],['budget','Budget Review'],['monitoring','Monitoring / Assessment'],['equipment','Equipment Inspection'],['people','People Qualification Expiry'],['priority','Sky Priority Review']].forEach(([id,label])=>{
-   if(!Array.from(control.options).some(o=>o.value===id)){const opt=document.createElement('option');opt.value=id;opt.textContent=label;control.append(opt);}
-  });
-  if(Array.from(control.options).some(o=>o.value===saved))control.value=saved;
-  if(typeof window.geRefreshSearchableFilterV245==='function')window.geRefreshSearchableFilterV245(control);
- }
  const station=document.getElementById('geCalStationV252');
- if(station&&!stationFromLinkApplied){const query=new URLSearchParams(location.search),value=keyStation(query.get('station'));if(value&&Array.from(station.options).some(o=>o.value===value)){station.value=value;if(window.geActivityQuery)window.geActivityQuery.station=value;stationFromLinkApplied=true;}}
+ if(station&&!stationFromLinkApplied){const query=new URLSearchParams(location.search),value=keyStation(query.get('station'));if(value&&Array.from(station.options).some(o=>o.value===value)){station.value=value;if(typeof geActivityQuery!=='undefined')geActivityQuery.station=value;if(typeof window.geRefreshSearchableFilterV245==='function')window.geRefreshSearchableFilterV245(station);stationFromLinkApplied=true;}}
 };
 // Quarter, Year and Timeline use the canonical planner renderer in the business runtime.
 const baseDetail=window.geCalOpenDetailV2533;

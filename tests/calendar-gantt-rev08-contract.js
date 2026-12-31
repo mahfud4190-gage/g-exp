@@ -57,9 +57,9 @@ for(let m=0;m<12;m++){
 vm.runInContext(runtime.slice(runtime.indexOf('function geGanttPlanHandles('),runtime.indexOf('function geBindGanttPlanDrag(')),drag);
 const handles=vm.runInContext("geGanttPlanHandles(10,0.7)",drag);
 assert(handles.includes('data-plan-edge="start"'));assert(handles.includes('data-plan-edge="end"'));
-assert(vm.runInContext("geGanttPlanHandles(0,0.7)",drag).includes('ge-plan-boundary'));
-assert(portal.includes('.ge-plan-handle[data-plan-edge="start"]{left:-14px}'));
-assert(portal.includes('.ge-plan-handle[data-plan-edge="end"]{right:-14px}'));
+assert(vm.runInContext("geGanttPlanHandles(0,0.7,'range')",drag).includes('data-gantt-anchor="range"'));
+assert(portal.includes('.ge-plan-handle[data-plan-edge="start"]{top:0}'));
+assert(portal.includes('.ge-plan-handle[data-plan-edge="end"]{bottom:0}'));
 let spanCalled=0;
 const narrow={...bar,dataset:{ganttId:'range',planPoint:'0',start:'2027-02-01',end:'2027-02-02',days:'400'},style:{left:'10%',width:'.7%'},getBoundingClientRect:()=>({left:100,width:7}),parentElement:{getBoundingClientRect:()=>({width:1000})},addEventListener(k,v){handlers[k]=v},setPointerCapture(){spanCalled++}};
 drag.document.querySelectorAll=s=>s==='[data-plan-move]'?[narrow]:[];
@@ -86,3 +86,36 @@ assert.equal((render({...sample,kind:'Milestone',start:''}).match(/data-plan-edg
 assert.equal((render({...sample,status:'Completed'}).match(/data-plan-edge=/g)||[]).length,0);
 allowEdit=false;assert.equal((render(sample).match(/data-plan-edge=/g)||[]).length,0);
 console.log('REV09_RENDER_PASS: editable range renders two physical handles; due-only, closed and read-only records do not');
+
+// Rev10: sibling grips receive their own captured pointer events, including a narrow bar.
+const hEvents={};
+const makeGrip=edge=>({dataset:{ganttAnchor:'range',planEdge:edge},style:{left:'10%'},addEventListener(k,v){hEvents[edge+':'+k]=v},setPointerCapture(){spanCalled++}});
+const grips=[makeGrip('start'),makeGrip('end')];narrow.parentElement.querySelectorAll=()=>grips;
+vm.runInContext('geBindGanttPlanDrag()',drag);
+const oldCount=calls.length;
+grips[1].onpointerdown(pointer(100));hEvents['end:pointermove'](pointer(110));hEvents['end:pointerup'](pointer(110));
+assert.equal(calls.length,oldCount+1);assert.equal(calls.at(-1)[1].endDate,'2027-02-06');assert.equal(calls.at(-1)[1].startDate,'2027-02-01');
+grips[0].onpointerdown(pointer(100));hEvents['start:pointermove'](pointer(95));hEvents['start:pointerup'](pointer(95));
+assert.equal(calls.at(-1)[1].startDate,'2027-01-30');assert.equal(calls.at(-1)[1].endDate,'2027-02-02');
+allowEdit=true;assert.match(render(sample),/<\/button><button type="button" class="ge-plan-handle"/);
+renderCtx.geGanttCanChange=r=>allowEdit&&r.status!=='Completed';
+assert.equal(renderCtx.geGanttContextActions(sample)[1].label,'Edit Schedule');
+assert.equal(renderCtx.geGanttContextActions({...sample,start:''})[1].label,'Set Planned Period');
+allowEdit=false;assert.deepEqual(Array.from(renderCtx.geGanttContextActions(sample),x=>x.key),['details','history']);
+const dueOnly={title:'Deadline only',dueDate:'2027-03-02'};
+const define={kind:'Initiative',expectedRevision:0,expectedSchedule:scheduleVector(dueOnly),startDate:'2027-02-01',endDate:'2027-02-28',definePeriod:true,reason:'Set actual plan'};
+const defined=prepareProjectSchedule(dueOnly,define,actor);
+assert.equal(defined.patch.startDate,define.startDate);assert.equal(defined.patch.endDate,define.endDate);assert.equal(defined.patch.dueDate,undefined);assert.equal(defined.entry.actorId,actor.id);
+const registry=fs.readFileSync('assets/clean-page-registry.js','utf8');
+const reg={window:{}};vm.createContext(reg);vm.runInContext(registry,reg);
+const cal=Object.values(reg.window.GE_PAGE_REGISTRY).find(x=>x.html.includes('id="geCalFiltersV252"'));
+assert(cal,'Calendar filter host must be in actual page registry');
+for(const id of ['geCalFiltersV252','geCalResetFilters','geCalInitiativeV2541'])assert(cal.html.includes('id="'+id+'"'),id);
+console.log('REV10_PASS: independent captured start/end grips, context action roles, explicit planned period and preserved deadline, calendar filter host');
+
+// A separate deadline remains independent even when it originally equals planned end.
+const sameDate={name:'Separate deadline',startDate:'2027-02-01',endDate:'2027-03-02',dueDate:'2027-03-02'};
+const changedSame=prepareProjectSchedule(sameDate,{...define,expectedSchedule:scheduleVector(sameDate),startDate:sameDate.startDate,endDate:'2027-03-05'},actor);
+assert.equal(changedSame.patch.endDate,'2027-03-05');assert.equal(changedSame.patch.dueDate,undefined);
+assert.equal((registry.match(/geCalFiltersV252/g)||[]).length,1);
+assert(!runtime.includes('function geAddCalendarFiltersV252('));

@@ -67,16 +67,18 @@ function prepareProjectSchedule(prev,request,actor,now=new Date().toISOString())
  if(!target||request.kind==='Milestone'&&(!Number.isInteger(index)||index<0))fail('Milestone no longer exists.','PLAN_TARGET_INVALID');
  if(/completed|cancelled|canceled/i.test(target.status||'')||/completed|cancelled|canceled/i.test(prev.status||''))fail('Completed or cancelled plans are locked.','PLAN_LOCKED',409);
  const old=projectDates(target),start=String(request.startDate||''),end=String(request.endDate||'');
- if(!iso(end)||(start&&!iso(start))||(start&&start>end)||(!old.start&&start)||(old.start&&!start))fail('Invalid planned interval.','PLAN_RANGE_INVALID');
- // Due-only records remain due-only. A separate submission deadline is not moved.
+ if(!iso(end)||(start&&!iso(start))||(start&&start>end)||(!old.start&&start&&request.definePeriod!==true)||(old.start&&!start))fail('Invalid planned interval.','PLAN_RANGE_INVALID');
+ // A due-only record remains a point unless an explicit planned period is defined.
  const changed={...target};
+ if(!old.start&&start&&request.definePeriod===true){changed.startDate=start;changed.endDate=end;}
+ else {
  if(old.start)changed.startDate=start;
  if(target.endDate)changed.endDate=end;
  else if(target.dueDate)changed.dueDate=end;
  else if(target.due)changed.due=end;
  else if(target.date)changed.date=end;
  else changed.dueDate=end;
- if(target.endDate&&old.due===old.end){if(target.dueDate)changed.dueDate=end;if(target.due)changed.due=end;if(target.date)changed.date=end}
+ }
  const patch=index<0?Object.fromEntries(['startDate','endDate','dueDate','due','date'].filter(k=>k in changed&&changed[k]!==target[k]).map(k=>[k,changed[k]])):{[Array.isArray(prev.workflow)?'workflow':'milestones']:steps.map((w,i)=>i===index?changed:w)};
  const candidate={...prev,...patch};
  const bounds=projectDates(candidate);
