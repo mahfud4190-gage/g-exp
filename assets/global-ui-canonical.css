@@ -539,14 +539,6 @@ html body #cleanPageOutlet .ge-bar-row>div{height:12px;overflow:hidden;border-ra
 html body #cleanPageOutlet .ge-bar-row i{display:block;height:100%;background:var(--ui-navy);border-radius:2px}
 html body #cleanPageOutlet .ge-submission-station-chart{margin-top:12px}
 
-html body .calendar-year-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;background:transparent}
-html body .calendar-year-month{min-height:118px;padding:14px;border:1px solid #d8e3ed;border-radius:10px;background:#fff;color:var(--ui-text);display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr auto;gap:6px;text-align:left;cursor:pointer}
-html body .calendar-year-month span{font-size:13px;font-weight:600}
-html body .calendar-year-month b{font-size:22px;justify-self:end;color:var(--ui-navy)}
-html body .calendar-year-month small{align-self:end;color:var(--ui-muted)}
-html body .calendar-year-month i{align-self:end;justify-self:end;color:var(--ui-muted);font-size:10px;font-style:normal}
-html body .calendar-year-month:hover{border-color:var(--ui-navy);background:#f7faff}
-
 html body .ge-gantt-grid-r13 button.ge-gantt-label-r13,
 html body .ge-gantt-grid-r13 button.ge-gantt-deadline-r13{border-radius:0;border-top:0;border-left:0;border-bottom:1px solid var(--ge-gantt-line,#dce7ea);box-shadow:none}
 html body .ge-gantt-grid-r13 button.ge-gantt-label-r13{border-right:1px solid var(--ge-gantt-line,#dce7ea)}
@@ -555,7 +547,6 @@ html body .ge-gantt-grid-r13 .ge-gantt-track-r13{border-radius:0;border-bottom:1
 
 @media(max-width:900px){
  html body #cleanPageOutlet .ge-pie-wrap{grid-template-columns:1fr}
- html body .calendar-year-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  html body .ge-share-link-row,html body .ge-share-short-grid,html body .ge-share-qr{grid-template-columns:1fr}
  html body .ge-share-qr svg{width:132px;height:132px}
 }
